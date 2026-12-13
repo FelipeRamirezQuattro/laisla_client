@@ -62,7 +62,7 @@ export function HomeFooter() {
           />
           <p className="li-footer-desc">
             <strong>Vivir sin afán.</strong> Café picnic en el corazón de
-            Ibagué, de lunes a sábado, de 1 a 9 de la noche.
+            Ibagué, de lunes a sábado, de 2 a 9 de la noche.
           </p>
         </div>
         <nav className="li-footer-col">
@@ -71,6 +71,10 @@ export function HomeFooter() {
           <Link to="/menu">La carta</Link>
           <Link to="/reservar/eventos">Eventos</Link>
           <Link to="/reservar/cena-con-desconocidos">Cena con desconocidos</Link>
+          <Link to="/nosotros">Nosotros</Link>
+          <Link to="/contacto">Contacto</Link>
+          <Link to="/terminos">Términos</Link>
+          <Link to="/privacidad">Privacidad</Link>
         </nav>
         <div className="li-footer-col">
           <p className="li-footer-col-title">Visítanos</p>
@@ -79,7 +83,7 @@ export function HomeFooter() {
             <br />
             Barrio La Macarena · Ibagué
           </span>
-          <span>Lun–Sáb 1:00 pm–9:00 pm</span>
+          <span>Lun–Sáb 2:00 pm–9:00 pm</span>
         </div>
         <div className="li-footer-col">
           <p className="li-footer-col-title">Boletín · 1 vez al mes</p>

@@ -35,7 +35,7 @@ npm run preview
 ## Producción en Hostinger
 
 1. Configurar `VITE_API_BASE_URL` con el dominio real del backend.
-2. Ejecutar `npm run build`.
+2. Ejecutar `VITE_API_BASE_URL=https://api.osidesigner.com/api-filereport npm run build:site` (genera además las páginas para buscadores y agentes de IA; requiere Chromium: `npx playwright install chromium`).
 3. Subir el contenido de `dist/` a Hostinger.
 4. Apuntar `laislacafepicnic.com` hacia el hosting.
 5. Verificar sitio público, login administrativo y llamadas a la API.

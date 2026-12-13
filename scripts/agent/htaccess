@@ -1,0 +1,51 @@
+Options -MultiViews -Indexes
+DirectorySlash Off
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+<IfModule mod_mime.c>
+  AddType text/markdown .md
+  AddType text/plain .txt
+  AddType application/xml .xml
+  AddCharset utf-8 .html .md .txt .xml
+</IfModule>
+
+<IfModule mod_headers.c>
+  # La misma dirección responde HTML o Markdown según la cabecera Accept.
+  <FilesMatch "\.(html|md)$">
+    Header merge Vary Accept
+  </FilesMatch>
+  <FilesMatch "\.md$">
+    Header set Cache-Control "private, no-cache"
+  </FilesMatch>
+  <FilesMatch "^index\.(html|md)$">
+    Header set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </index.md>; rel=\"alternate\"; type=\"text/markdown\""
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Markdown para agentes que lo piden
+  RewriteCond %{HTTP:Accept} text/markdown
+  RewriteRule ^$ index.md [L]
+  RewriteCond %{HTTP:Accept} text/markdown
+  RewriteCond %{DOCUMENT_ROOT}/$1.md -f
+  RewriteRule ^(.+?)/?$ $1.md [L]
+
+  RewriteRule ^$ index.html [L]
+
+  # Archivos reales (assets, imágenes, llms.txt, ...)
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # Páginas pregeneradas
+  RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+  RewriteRule ^(.+?)/?$ $1.html [L]
+
+  # Rutas que solo resuelve la aplicación en el navegador
+  RewriteRule ^(admin(/.*)?|reservar/eventos/[^/]+|reservar/mesa/exito)/?$ app.html [L]
+
+  RewriteRule ^ - [R=404,L]
+</IfModule>

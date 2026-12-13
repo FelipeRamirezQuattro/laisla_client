@@ -53,6 +53,19 @@ export interface SalesTrends {
   products: Array<{ productId: string; name: string; units: number; revenue: number }>;
 }
 
+export interface VolumeSummary {
+  orders: number;
+  units: number;
+  revenue: number;
+  unitsPerOrder: number;
+  avgTicket: number;
+}
+
+export interface OrdersSummary {
+  range: VolumeSummary;
+  monthly: Array<VolumeSummary & { month: string; label: string }>;
+}
+
 export const reportsApi = {
   getSales: (params?: { dateFrom?: string; dateTo?: string }) =>
     api.get<SalesReport>('/admin/reports/sales', { params }),
@@ -60,6 +73,8 @@ export const reportsApi = {
     api.get<ProductsReport>('/admin/reports/products', { params }),
   getSalesTrends: (params: { dateFrom: string; dateTo: string; productId?: string }) =>
     api.get<SalesTrends>('/admin/reports/sales-trends', { params }),
+  getOrdersSummary: (params: { dateFrom: string; dateTo: string; months?: number }) =>
+    api.get<OrdersSummary>('/admin/reports/orders-summary', { params }),
   getRecipesWeekly: (weeks: number) =>
     api.get<RecipesWeeklyReport>('/admin/reports/recipes-weekly', { params: { weeks } }),
 };

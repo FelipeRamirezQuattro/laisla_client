@@ -2,9 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from 'react-hot-toast';
 import App from './App';
+import { registerWebMcpTools } from './agent/webmcp';
+import { preloadFor } from './api/preload';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(
+registerWebMcpTools();
+
+const container = document.getElementById('root')!;
+const mount = () => createRoot(container).render(
   <StrictMode>
     <App />
     <Toaster
@@ -26,3 +31,11 @@ createRoot(document.getElementById('root')!).render(
     />
   </StrictMode>
 );
+
+// Con HTML pregenerado se espera a los datos (máximo 4 s) antes de reemplazarlo.
+if (container.hasChildNodes()) {
+  const timeout = new Promise((resolve) => setTimeout(resolve, 4000));
+  Promise.race([preloadFor(window.location.pathname), timeout]).catch(() => {}).finally(mount);
+} else {
+  mount();
+}

@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Brain, Coffee, Film, PartyPopper, ShoppingBasket, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { publicApi } from '../../api/public';
+import { preloaded } from '../../api/preload';
 import { Event, EventType } from '../../types';
 import { formatCOP } from '../../utils/formatCurrency';
 import { formatDate, formatTime } from '../../utils/formatDate';
@@ -30,8 +31,8 @@ const typeIcons: Record<EventType, LucideIcon> = {
 };
 
 export function EventsListPage() {
-  const [events, setEvents] = useState<Event[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [events, setEvents] = useState<Event[]>(preloaded.events ?? []);
+  const [loading, setLoading] = useState(!preloaded.events);
   const [typeFilter, setTypeFilter] = useState('');
 
   useEffect(() => {

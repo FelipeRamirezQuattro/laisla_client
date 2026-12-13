@@ -26,7 +26,7 @@ export function HomeLocation() {
           </div>
           <div className="li-location-detail">
             <Clock size={22} strokeWidth={2} />
-            <span>Lunes a sábado · 1:00 pm – 9:00 pm</span>
+            <span>Lunes a sábado · 2:00 pm – 9:00 pm</span>
           </div>
           <div className="li-location-detail">
             <Phone size={22} strokeWidth={2} />

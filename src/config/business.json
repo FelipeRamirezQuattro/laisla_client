@@ -1,0 +1,22 @@
+{
+  "name": "La Isla Café Picnic",
+  "origin": "https://laislacafepicnic.com",
+  "description": "Café picnic de especialidad en Ibagué, Colombia: café, carta, eventos, reservas de mesa y cena con desconocidos.",
+  "email": "hola@laislacafepicnic.com",
+  "phone": "+573118638163",
+  "address": {
+    "street": "Cra 4C # 41-25, Barrio La Macarena Parte Baja",
+    "locality": "Ibagué",
+    "region": "Tolima",
+    "country": "CO"
+  },
+  "hours": {
+    "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "opens": "14:00",
+    "closes": "21:00"
+  },
+  "sameAs": [
+    "https://www.instagram.com/laislacafepicnic",
+    "https://www.tiktok.com/@laislacafepicnic"
+  ]
+}

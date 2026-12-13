@@ -37,8 +37,8 @@ export function HomeHero() {
           </div>
           <div className="li-hero-stats">
             <div>
-              <span>Horario</span>
-              <strong>1 pm–9 pm</strong>
+              <span>Lunes a sábado</span>
+              <strong>2 pm–9 pm</strong>
             </div>
             <div>
               <span>Estamos en</span>

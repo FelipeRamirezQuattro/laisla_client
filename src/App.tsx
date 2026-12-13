@@ -65,6 +65,12 @@ import { EventsListPage } from './pages/public/EventsListPage';
 import { EventDetailPage } from './pages/public/EventDetailPage';
 import { DinnerWithStrangersPage } from './pages/public/DinnerWithStrangersPage';
 
+import { AboutPage } from './pages/public/AboutPage';
+import { ContactPage } from './pages/public/ContactPage';
+import { TermsPage } from './pages/public/TermsPage';
+import { PrivacyPage } from './pages/public/PrivacyPage';
+import { NotFoundPage } from './pages/public/NotFoundPage';
+
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 // Preserves route params (e.g. :id) when redirecting an old URL to its new location.
@@ -152,10 +158,13 @@ function AppRoutes() {
           <Route path="/reservar/eventos" element={<EventsListPage />} />
           <Route path="/reservar/eventos/:id" element={<EventDetailPage />} />
           <Route path="/reservar/cena-con-desconocidos" element={<DinnerWithStrangersPage />} />
+          <Route path="/nosotros" element={<AboutPage />} />
+          <Route path="/contacto" element={<ContactPage />} />
+          <Route path="/terminos" element={<TermsPage />} />
+          <Route path="/privacidad" element={<PrivacyPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

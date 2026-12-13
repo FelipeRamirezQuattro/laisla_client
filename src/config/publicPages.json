@@ -1,0 +1,11 @@
+[
+  { "path": "/", "title": "La Isla Café Picnic — Café en Ibagué", "description": "Café picnic en La Macarena, Ibagué. Lunes a sábado de 2 a 9 pm. Carta, eventos y reservas." },
+  { "path": "/menu", "title": "La carta — La Isla Café Picnic", "description": "Bebidas y comida de La Isla Café Picnic en Ibagué, con precios." },
+  { "path": "/reservar/mesa", "title": "Reservar mesa — La Isla Café Picnic", "description": "Reserva una mesa en La Isla Café Picnic, de lunes a sábado." },
+  { "path": "/reservar/eventos", "title": "Eventos — La Isla Café Picnic", "description": "Próximos eventos y experiencias en La Isla Café Picnic, Ibagué." },
+  { "path": "/reservar/cena-con-desconocidos", "title": "Cena con desconocidos — La Isla Café Picnic", "description": "Una mesa compartida con menú de tres tiempos en Ibagué. Inscríbete a la cena con desconocidos." },
+  { "path": "/nosotros", "title": "Nosotros — La Isla Café Picnic", "description": "Qué es La Isla Café Picnic y dónde estamos en Ibagué." },
+  { "path": "/contacto", "title": "Contacto — La Isla Café Picnic", "description": "Teléfono, correo, dirección y horario de La Isla Café Picnic en Ibagué." },
+  { "path": "/terminos", "title": "Términos de uso — La Isla Café Picnic", "description": "Condiciones de uso del sitio y de las reservas de La Isla Café Picnic." },
+  { "path": "/privacidad", "title": "Privacidad — La Isla Café Picnic", "description": "Cómo tratamos tus datos personales en La Isla Café Picnic." }
+]

@@ -15,7 +15,7 @@ import { formatDate } from '../../utils/formatDate';
 
 const steps = ['Fecha y hora', 'Zona', 'Tus datos', 'Ocasión', 'Confirmación'];
 
-const timeSlots = ['13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+const timeSlots = ['14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
 
 const zoneInfo = [
   {
@@ -150,6 +150,11 @@ function Step1({ form, update, onNext }: { form: Partial<FormState>; update: (f:
   const handleNext = () => {
     if (!form.date || !form.timeSlot || !form.partySize) {
       setErr('Por favor completa todos los campos.');
+      return;
+    }
+    // Mediodía evita que la fecha cambie de día por la zona horaria.
+    if (new Date(`${form.date}T12:00:00`).getDay() === 0) {
+      setErr('Abrimos de lunes a sábado. Elige otro día.');
       return;
     }
     setErr('');

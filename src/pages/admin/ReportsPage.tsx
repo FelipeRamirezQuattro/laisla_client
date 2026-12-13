@@ -3,7 +3,7 @@ import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
-import { reportsApi, SalesReport, ProductsReport } from '../../api/reports';
+import { reportsApi, SalesReport, ProductsReport, OrdersSummary } from '../../api/reports';
 import { formatCOP } from '../../utils/formatCurrency';
 import { useToast } from '../../hooks/useToast';
 import { Button } from '../../components/ui/Button';
@@ -34,6 +34,7 @@ const categoryLabels: Record<string, string> = {
 export function ReportsPage() {
   const [sales, setSales] = useState<SalesReport | null>(null);
   const [products, setProducts] = useState<ProductsReport | null>(null);
+  const [ordersSummary, setOrdersSummary] = useState<OrdersSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [dateFrom, setDateFrom] = useState(() => {
     const d = new Date();
@@ -45,12 +46,14 @@ export function ReportsPage() {
   const fetchReports = async () => {
     setLoading(true);
     try {
-      const [salesRes, productsRes] = await Promise.all([
+      const [salesRes, productsRes, summaryRes] = await Promise.all([
         reportsApi.getSales({ dateFrom, dateTo }),
         reportsApi.getProducts({ dateFrom, dateTo }),
+        reportsApi.getOrdersSummary({ dateFrom, dateTo, months: 6 }),
       ]);
       setSales(salesRes.data);
       setProducts(productsRes.data);
+      setOrdersSummary(summaryRes.data);
     } catch {
       toast.error('Error al generar reportes');
     } finally {
@@ -105,6 +108,50 @@ export function ReportsPage() {
               <StatCard label="Cortesías (valor regalado)" value={`${formatCOP(sales.complimentary.value)} · ${sales.complimentary.units} uds`} />
             )}
           </div>
+
+          {/* Pedidos y productos por pedido */}
+          {ordersSummary && (
+            <div className="card space-y-4">
+              <div>
+                <h2 className="font-body text-base font-semibold text-island-dark">Pedidos y productos por pedido</h2>
+                <p className="text-xs text-island-dark/70 font-body">
+                  Pedido = pedido facturado con al menos una unidad vendida (sin cortesías). Es el mismo criterio de
+                  clientes/mes y productos/cliente en Parámetros MOD/GIF.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <StatCard label="Pedidos" value={ordersSummary.range.orders.toLocaleString('es-CO')} />
+                <StatCard label="Unidades vendidas" value={ordersSummary.range.units.toLocaleString('es-CO')} />
+                <StatCard label="Productos por pedido" value={ordersSummary.range.unitsPerOrder.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
+                <StatCard label="Ticket promedio" value={formatCOP(ordersSummary.range.avgTicket)} />
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm font-body">
+                  <caption className="text-left text-xs text-island-dark/70 pb-2">Últimos 6 meses (el mes en curso está incompleto)</caption>
+                  <thead>
+                    <tr className="text-left text-xs uppercase tracking-wide text-island-dark/70 border-b border-gray-200">
+                      <th className="py-2 pr-4">Mes</th>
+                      <th className="py-2 pr-4 text-right">Pedidos</th>
+                      <th className="py-2 pr-4 text-right">Unidades</th>
+                      <th className="py-2 pr-4 text-right">Productos/pedido</th>
+                      <th className="py-2 text-right">Ticket promedio</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ordersSummary.monthly.map((m) => (
+                      <tr key={m.month} className="border-b border-gray-100 text-island-dark">
+                        <td className="py-2 pr-4 capitalize">{m.label}</td>
+                        <td className="py-2 pr-4 text-right">{m.orders.toLocaleString('es-CO')}</td>
+                        <td className="py-2 pr-4 text-right">{m.units.toLocaleString('es-CO')}</td>
+                        <td className="py-2 pr-4 text-right">{m.orders > 0 ? m.unitsPerOrder.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</td>
+                        <td className="py-2 text-right">{m.orders > 0 ? formatCOP(m.avgTicket) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Daily Revenue Line Chart */}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Coffee, ImageIcon } from "lucide-react";
 import { publicMenuApi } from "../../api/publicMenu";
+import { preloaded } from "../../api/preload";
 import type { Recipe, RecipeCategoryOption, RecipeVariant } from "../../types";
 import { formatCOP } from "../../utils/formatCurrency";
 import { PageLoader } from "../../components/ui/Spinner";
@@ -19,13 +20,13 @@ function recipePriceLabel(recipe: Recipe) {
 }
 
 export function MenuPage() {
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [categories, setCategories] = useState<RecipeCategoryOption[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [recipes, setRecipes] = useState<Recipe[]>(preloaded.menu?.recipes ?? []);
+  const [categories, setCategories] = useState<RecipeCategoryOption[]>(preloaded.menu?.categories ?? []);
+  const [loading, setLoading] = useState(!preloaded.menu);
   const [loadError, setLoadError] = useState(false);
 
   const loadMenu = useCallback(() => {
-    setLoading(true);
+    setLoading(!preloaded.menu);
     setLoadError(false);
     publicMenuApi
       .get()

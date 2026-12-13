@@ -39,7 +39,7 @@ export const dinnerFeatures = [
   "Los nombres se revelan en la mesa, no antes.",
 ];
 
-export const bookingHours = ["13:00", "15:00", "17:00", "19:00"];
+export const bookingHours = ["14:00", "16:00", "18:00", "20:00"];
 
 export function publicPrice(variant: RecipeVariant) {
   return variant.finalPrice ?? variant.salePrice;
