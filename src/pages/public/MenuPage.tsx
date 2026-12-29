@@ -1,27 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Coffee, ImageIcon } from "lucide-react";
-import { publicMenuApi } from "../../api/publicMenu";
+import { Coffee } from "lucide-react";
+import { publicMenuApi, type PublicMenu } from "../../api/publicMenu";
+import { imageSrc } from "../../api/siteImages";
 import { preloaded } from "../../api/preload";
-import type { Recipe, RecipeCategoryOption, RecipeVariant } from "../../types";
-import { formatCOP } from "../../utils/formatCurrency";
 import { PageLoader } from "../../components/ui/Spinner";
 
-function publicPrice(variant: RecipeVariant) {
-  return variant.finalPrice ?? variant.salePrice;
-}
-
-function recipePriceLabel(recipe: Recipe) {
-  const prices = recipe.variants.map(publicPrice).filter((price) => price > 0);
-  if (!prices.length) return "Consultar";
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  return min === max ? formatCOP(min) : `${formatCOP(min)} - ${formatCOP(max)}`;
-}
-
 export function MenuPage() {
-  const [recipes, setRecipes] = useState<Recipe[]>(preloaded.menu?.recipes ?? []);
-  const [categories, setCategories] = useState<RecipeCategoryOption[]>(preloaded.menu?.categories ?? []);
+  const [images, setImages] = useState(preloaded.menu?.images ?? []);
   const [loading, setLoading] = useState(!preloaded.menu);
   const [loadError, setLoadError] = useState(false);
 
@@ -30,10 +16,7 @@ export function MenuPage() {
     setLoadError(false);
     publicMenuApi
       .get()
-      .then((res) => {
-        setRecipes(res.data.recipes);
-        setCategories(res.data.categories);
-      })
+      .then((res) => setImages(res.data.images ?? []))
       .catch(() => {
         setLoadError(true);
       })
@@ -43,17 +26,6 @@ export function MenuPage() {
   useEffect(() => {
     loadMenu();
   }, [loadMenu]);
-
-  const groupedMenu = useMemo(() => {
-    return categories
-      .filter((category) =>
-        recipes.some((recipe) => recipe.category === category.value),
-      )
-      .map((category) => ({
-        category,
-        items: recipes.filter((recipe) => recipe.category === category.value),
-      }));
-  }, [recipes, categories]);
 
   if (loading) return <PageLoader />;
 
@@ -87,52 +59,12 @@ export function MenuPage() {
             Intentar de nuevo
           </button>
         </section>
-      ) : groupedMenu.length > 0 ? (
-        <section className="menu-category-list">
-          {groupedMenu.map(({ category, items }, index) => (
-            <article className="menu-category" key={category.value}>
-              <header>
-                <span className="menu-category-badge">
-                  N.º {String(index + 1).padStart(2, "0")}
-                </span>
-                <h2>{category.label}</h2>
-              </header>
-
-              <div className="menu-product-grid">
-                {items.map((recipe) => (
-                  <div className="menu-product" key={recipe._id}>
-                    <div className="menu-product-media">
-                      {recipe.imageUrl ? (
-                        <img
-                          src={recipe.imageUrl}
-                          alt={recipe.name}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <ImageIcon size={28} />
-                      )}
-                    </div>
-                    <div>
-                      <h3>{recipe.name}</h3>
-                      <p>
-                        {recipe.description ||
-                          `${recipe.variants.length} presentación(es) disponibles`}
-                      </p>
-                      {recipe.variants.length > 1 && (
-                        <div className="variant-list">
-                          {recipe.variants.map((variant) => (
-                            <span key={variant.size}>
-                              {variant.size}: {formatCOP(publicPrice(variant))}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <strong>{recipePriceLabel(recipe)}</strong>
-                  </div>
-                ))}
-              </div>
-            </article>
+      ) : images.length > 0 ? (
+        <section className="menu-pages">
+          {images.map((image, index) => (
+            <a key={image._id} href={imageSrc(image._id)} target="_blank" rel="noreferrer">
+              <img data-menu-image src={imageSrc(image._id)} alt={`Carta, página ${index + 1}`} />
+            </a>
           ))}
         </section>
       ) : (
@@ -142,7 +74,7 @@ export function MenuPage() {
           </span>
           <h2>Carta en preparación</h2>
           <p>
-            Los productos publicados desde el administrador aparecerán aquí.
+            Pronto publicaremos aquí nuestra carta.
           </p>
           <Link to="/" className="menu-empty-cta">
             Volver al inicio →
@@ -161,7 +93,6 @@ const menuStyles = `
   --menu-muted: rgba(16,26,58,.72);
   --menu-sand: #FBF6E2;
   --menu-sand-light: #FEF9E7;
-  --menu-rule: rgba(16,26,58,.2);
   font-family: "Nunito", system-ui, sans-serif;
   background: var(--menu-sand);
   color: var(--menu-dark);
@@ -187,109 +118,15 @@ const menuStyles = `
   margin: 0;
 }
 .menu-wave { line-height: 0; }
-.menu-wave svg { display: block; width: 100%; height: 44px; }
-.menu-category-list {
+.menu-pages {
   display: grid;
-  gap: 12px;
-  padding: clamp(20px, 5vw, 48px) clamp(20px, 6vw, 72px) clamp(62px, 8vw, 112px);
-  max-width: 1240px;
+  gap: 16px;
+  max-width: 800px;
   margin: 0 auto;
+  padding: clamp(16px, 4vw, 40px) 12px clamp(48px, 8vw, 96px);
 }
-.menu-category {
-  display: grid;
-  grid-template-columns: minmax(150px, .24fr) 1fr;
-  gap: 28px;
-  padding: 40px 0;
-  border-bottom: 2px dashed var(--menu-rule);
-}
-.menu-category:last-child { border-bottom: 0; }
-.menu-category-badge {
-  display: inline-flex;
-  align-self: start;
-  background: var(--menu-yellow);
-  color: var(--menu-blue);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  padding: 7px 14px;
-  border-radius: 999px;
-}
-.menu-category h2 {
-  font-family: "Caprasimo", cursive;
-  font-weight: 400;
-  font-size: clamp(32px, 4vw, 50px);
-  line-height: 1;
-  color: var(--menu-blue);
-  margin: 12px 0 0;
-}
-.menu-product-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.menu-product {
-  display: grid;
-  grid-template-columns: 96px 1fr auto;
-  gap: 16px;
-  align-items: center;
-  border: 2px solid var(--menu-blue);
-  border-radius: 20px;
-  background: var(--menu-sand-light);
-  padding: 14px;
-  transition: transform .2s ease;
-}
-.menu-product:hover { transform: translateY(-2px); }
-.menu-product-media {
-  width: 96px;
-  height: 96px;
-  border-radius: 14px;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: var(--menu-blue);
-  color: var(--menu-sand);
-}
-.menu-product-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: grayscale(.25) sepia(.15) hue-rotate(178deg) saturate(1.4);
-}
-.menu-product h3 {
-  font-family: "Caprasimo", cursive;
-  font-weight: 400;
-  color: var(--menu-dark);
-  font-size: 21px;
-  margin: 0 0 5px;
-}
-.menu-product p {
-  color: var(--menu-muted);
-  font-size: 14px;
-  line-height: 1.45;
-  margin: 0;
-}
-.menu-product strong {
-  font-family: "Caprasimo", cursive;
-  font-weight: 400;
-  font-size: 19px;
-  color: var(--menu-blue);
-  white-space: nowrap;
-}
-.variant-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-.variant-list span {
-  border: 2px solid var(--menu-blue);
-  border-radius: 999px;
-  color: var(--menu-blue);
-  font-size: 11px;
-  font-weight: 800;
-  padding: 5px 10px;
-}
+.menu-pages img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.menu-wave svg { display: block; width: 100%; height: 44px; }
 .menu-empty {
   min-height: 420px;
   display: grid;

@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { publicApi } from "../../api/public";
-import { publicMenuApi } from "../../api/publicMenu";
-import type { Event, Recipe } from "../../types";
+import type { Event } from "../../types";
 import "./home/home.css";
 import { HomeHero } from "./home/HomeHero";
 import { HomeReasons } from "./home/HomeReasons";
@@ -11,36 +10,25 @@ import { HomeIslena } from "./home/HomeIslena";
 import { HomeDinner } from "./home/HomeDinner";
 import { HomeBooking } from "./home/HomeBooking";
 import { HomeLocation } from "./home/HomeLocation";
-import { recipePriceLabel } from "./home/helpers";
 
 export function HomePage() {
-  const [menuRecipes, setMenuRecipes] = useState<Recipe[]>([]);
   const [publicEvents, setPublicEvents] = useState<Event[]>([]);
-  const [menuStatus, setMenuStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [imagesMode, setImagesMode] = useState(false);
   const [eventsStatus, setEventsStatus] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
     let active = true;
 
-    Promise.allSettled([publicMenuApi.get(), publicApi.getEvents()]).then(
-      ([menuResult, eventsResult]) => {
+    publicApi.getEvents().then(
+      ({ data }) => {
         if (!active) return;
-
-        if (menuResult.status === "fulfilled") {
-          setMenuRecipes(menuResult.value.data.recipes);
-          setMenuStatus("ready");
-        } else {
-          setMenuRecipes([]);
-          setMenuStatus("error");
-        }
-
-        if (eventsResult.status === "fulfilled") {
-          setPublicEvents(eventsResult.value.data);
-          setEventsStatus("ready");
-        } else {
-          setPublicEvents([]);
-          setEventsStatus("error");
-        }
+        setPublicEvents(data);
+        setEventsStatus("ready");
+      },
+      () => {
+        if (!active) return;
+        setPublicEvents([]);
+        setEventsStatus("error");
       },
     );
 
@@ -48,19 +36,6 @@ export function HomePage() {
       active = false;
     };
   }, []);
-
-  const menuItems = useMemo(
-    () =>
-      menuRecipes.slice(0, 4).map((recipe) => ({
-        id: recipe._id,
-        name: recipe.name,
-        desc:
-          recipe.description ||
-          `${recipe.variants.length} presentación(es) disponibles en barra`,
-        price: recipePriceLabel(recipe),
-      })),
-    [menuRecipes],
-  );
 
   const calendarEvents = publicEvents
     .filter((event) => event.type !== "dinner-with-strangers")
@@ -73,7 +48,7 @@ export function HomePage() {
       <div>
         <HomeHero />
         <HomeReasons />
-        <HomeMenuPreview menuItems={menuItems} status={menuStatus} />
+        <HomeMenuPreview />
         <HomeEvents events={calendarEvents} status={eventsStatus} />
         <HomeIslena />
         <HomeDinner dinnerEvent={dinnerEvent} />

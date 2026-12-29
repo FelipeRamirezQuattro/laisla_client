@@ -29,6 +29,7 @@ import { ReportsPage } from './pages/admin/ReportsPage';
 import { UsuariosPage } from './pages/admin/UsuariosPage';
 import { NotificacionesPage } from './pages/admin/NotificacionesPage';
 import { BoletinesPage } from './pages/admin/BoletinesPage';
+import { MenuImagesPage } from './pages/admin/MenuImagesPage';
 import { ProyectosPage } from './pages/admin/proyectos/ProyectosPage';
 import { ProyectoDetailPage } from './pages/admin/proyectos/ProyectoDetailPage';
 import { MisTareasPage } from './pages/admin/proyectos/MisTareasPage';
@@ -112,6 +113,7 @@ function AppRoutes() {
             <Route path="/admin/mis-tareas" element={<MisTareasPage />} />
             <Route path="/admin/notificaciones" element={<NotificacionesPage />} />
             <Route path="/admin/boletines" element={<RoleGuard roles={['admin', 'superadmin']}><BoletinesPage /></RoleGuard>} />
+            <Route path="/admin/carta-imagenes" element={<RoleGuard roles={['admin', 'superadmin']}><MenuImagesPage /></RoleGuard>} />
             <Route path="/admin/proyectos" element={<RoleGuard roles={['admin', 'superadmin']}><ProyectosPage /></RoleGuard>} />
             <Route path="/admin/proyectos/:id" element={<RoleGuard roles={['admin', 'superadmin']}><ProyectoDetailPage /></RoleGuard>} />
             <Route path="/admin/usuarios" element={<RoleGuard roles={['superadmin']}><UsuariosPage /></RoleGuard>} />

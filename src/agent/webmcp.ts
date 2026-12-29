@@ -1,6 +1,5 @@
 // Herramientas WebMCP de solo lectura para agentes que usan el navegador.
 import { publicApi } from '../api/public';
-import { publicMenuApi } from '../api/publicMenu';
 import business from '../config/business.json';
 
 type ModelContext = { registerTool: (tool: object) => void };
@@ -18,13 +17,9 @@ export function registerWebMcpTools() {
   if (!context) return;
 
   const tools = [
-    tool('get_menu', 'Carta de La Isla Café Picnic con precios en pesos colombianos.', async () =>
-      (await publicMenuApi.get()).data.recipes.map((recipe) => ({
-        name: recipe.name,
-        category: recipe.category,
-        prices: recipe.variants.map((v) => ({ size: v.size, priceCOP: v.finalPrice ?? v.salePrice })),
-      })),
-    ),
+    tool('get_menu', 'Enlace a la carta de La Isla Café Picnic, publicada como imágenes.', async () => ({
+      url: `${business.origin}/menu`,
+    })),
     tool('get_events', 'Próximos eventos de La Isla Café Picnic.', async () =>
       (await publicApi.getEvents()).data.map((event) => ({
         title: event.title,

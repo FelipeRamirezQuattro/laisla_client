@@ -1,6 +1,10 @@
 import api from './axios';
-import type { Recipe, RecipeCategoryOption } from '../types';
+
+export type PublicMenu = {
+  /** Ausente si la API todavía no conoce la carta en imágenes. */
+  images?: { _id: string }[];
+};
 
 export const publicMenuApi = {
-  get: () => api.get<{ recipes: Recipe[]; categories: RecipeCategoryOption[] }>('/public/menu'),
+  get: () => api.get<PublicMenu>('/public/menu'),
 };

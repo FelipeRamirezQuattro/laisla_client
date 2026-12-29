@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { loadEnv, preview } from 'vite';
 import { chromium } from '@playwright/test';
 import { injectHead, renderLlms, renderRobots, renderSitemap } from './files.mjs';
-import { assertApiUrl, assertPage } from './guards.mjs';
+import { assertApiUrl, assertPage, isEmptyMenu } from './guards.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dist = join(root, 'dist');
@@ -67,7 +67,7 @@ async function render(path) {
       // La API valida el origen, así que se pide como el sitio real.
       const response = await route.fetch({ headers: { ...route.request().headers(), origin: business.origin } });
       if (!response.ok()) failedRequests.push(`${response.status()} ${url}`);
-      else if (url.endsWith('/public/menu') && !(await response.json()).recipes?.length) {
+      else if (url.endsWith('/public/menu') && isEmptyMenu(await response.json())) {
         failedRequests.push(`carta vacía ${url}`);
       }
       await route.fulfill({
@@ -83,6 +83,7 @@ async function render(path) {
   await page.waitForSelector('main h1', { timeout: 15000 }).catch(() => {});
   const result = await page.evaluate(() => ({
     h1Count: document.querySelectorAll('h1').length,
+    menuImageCount: document.querySelectorAll('[data-menu-image]').length,
     textLength: (document.querySelector('main')?.innerText ?? '').trim().length,
   }));
   const markdown = await page.evaluate(toMarkdown, business.origin);

@@ -1,4 +1,4 @@
-import type { Event, Recipe, RecipeVariant } from "../../../types";
+import type { Event } from "../../../types";
 
 export const homeImages = {
   hero: {
@@ -40,24 +40,6 @@ export const dinnerFeatures = [
 ];
 
 export const bookingHours = ["14:00", "16:00", "18:00", "20:00"];
-
-export function publicPrice(variant: RecipeVariant) {
-  return variant.finalPrice ?? variant.salePrice;
-}
-
-export function recipePriceLabel(recipe: Recipe) {
-  const prices = recipe.variants.map(publicPrice).filter((price) => price > 0);
-  if (!prices.length) return "Consultar";
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  const format = (value: number) =>
-    new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      maximumFractionDigits: 0,
-    }).format(value);
-  return min === max ? format(min) : `${format(min)} - ${format(max)}`;
-}
 
 export function eventDateParts(event: Event) {
   const date = new Date(event.date);

@@ -1,10 +1,10 @@
 // Datos pedidos antes de montar React, para que el HTML pregenerado no se reemplace por un spinner.
 import { publicApi } from './public';
-import { publicMenuApi } from './publicMenu';
-import type { Event, Recipe, RecipeCategoryOption } from '../types';
+import { publicMenuApi, type PublicMenu } from './publicMenu';
+import type { Event } from '../types';
 
 export const preloaded: {
-  menu?: { recipes: Recipe[]; categories: RecipeCategoryOption[] };
+  menu?: PublicMenu;
   events?: Event[];
 } = {};
 

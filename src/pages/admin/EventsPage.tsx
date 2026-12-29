@@ -16,6 +16,7 @@ import { Modal } from '../../components/ui/Modal';
 import { EventStatusBadge, Badge } from '../../components/ui/Badge';
 import { Pagination } from '../../components/ui/Pagination';
 import { PageLoader } from '../../components/ui/Spinner';
+import { EventImageField } from '../../components/EventImageField';
 
 const schema = z.object({
   title: z.string().min(1, 'Título requerido'),
@@ -62,10 +63,11 @@ export function EventsPage() {
   const [guestsModal, setGuestsModal] = useState<Event | null>(null);
   const [guests, setGuests] = useState<EventGuest[]>([]);
   const [generatingGroups, setGeneratingGroups] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const toast = useToast();
   const confirm = useConfirm();
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
   });
 
@@ -87,7 +89,7 @@ export function EventsPage() {
 
   const openCreate = () => {
     setEditing(null);
-    reset({ status: 'upcoming', isPublished: false });
+    reset({ status: 'upcoming', isPublished: false, imageUrl: '' });
     setModalOpen(true);
   };
 
@@ -295,14 +297,18 @@ export function EventsPage() {
             <Input label="Precio por persona (COP)" type="number" error={errors.pricePerPerson?.message} {...register('pricePerPerson')} />
             <Input label="Capacidad máxima" type="number" error={errors.maxCapacity?.message} {...register('maxCapacity')} />
           </div>
-          <Input label="URL de imagen (opcional)" {...register('imageUrl')} />
+          <EventImageField
+            value={watch('imageUrl') ?? ''}
+            onChange={(url) => setValue('imageUrl', url)}
+            onUploadingChange={setUploadingImage}
+          />
           <label className="flex items-center gap-2 text-sm font-body cursor-pointer">
             <input type="checkbox" {...register('isPublished')} className="rounded" />
             Publicar evento (visible en el sitio público)
           </label>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" type="button" onClick={() => setModalOpen(false)}>Cancelar</Button>
-            <Button type="submit" loading={isSubmitting}>{editing ? 'Actualizar' : 'Crear'}</Button>
+            <Button type="submit" loading={isSubmitting} disabled={uploadingImage}>{editing ? 'Actualizar' : 'Crear'}</Button>
           </div>
         </form>
       </Modal>

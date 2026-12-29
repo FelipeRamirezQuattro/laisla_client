@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerWebMcpTools } from './webmcp';
 import { publicApi } from '../api/public';
-import { publicMenuApi } from '../api/publicMenu';
 
 type Tool = { name: string; description: string; inputSchema: object; execute: () => Promise<{ content: { text: string }[] }> };
 const install = () => {
@@ -24,14 +23,6 @@ describe('herramientas WebMCP', () => {
       expect(t.description).toBeTruthy();
       expect(t.inputSchema).toEqual({ type: 'object', properties: {} });
     });
-  });
-
-  it('entrega la carta solo con datos públicos de precio', async () => {
-    vi.spyOn(publicMenuApi, 'get').mockResolvedValue({ data: { categories: [], recipes: [
-      { name: 'Latte', category: 'cafe', totalCost: 999, variants: [{ size: 'Normal', salePrice: 8000, finalPrice: 9000, totalCost: 999 }] },
-    ] } } as never);
-    const menu = await read(install()[0]);
-    expect(menu).toEqual([{ name: 'Latte', category: 'cafe', prices: [{ size: 'Normal', priceCOP: 9000 }] }]);
   });
 
   it('entrega los eventos sin datos de inscritos', async () => {

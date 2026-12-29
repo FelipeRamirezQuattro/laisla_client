@@ -87,11 +87,6 @@
 .li-menu { padding: clamp(64px,8vw,104px) clamp(20px,5vw,64px); background: var(--li-sand); }
 .li-menu-grid { display: grid; grid-template-columns: minmax(0,65fr) minmax(300px,35fr); align-items: start; gap: clamp(36px,5vw,64px); max-width: 1240px; margin: 0 auto; }
 .li-menu-grid > * { min-width: 0; }
-.li-menu-list { max-width: 760px; margin-top: 30px; border-top: 2px solid var(--li-rule); }
-.li-menu-row { display: grid; grid-template-columns: minmax(140px,.8fr) minmax(180px,1.4fr) auto; align-items: baseline; gap: 16px; padding: 17px 0; border-bottom: 1px solid var(--li-rule); }
-.li-menu-row-name { min-width: 0; color: var(--li-blue); font: 400 21px "Caprasimo", cursive; overflow-wrap: anywhere; }
-.li-menu-row-desc { min-width: 0; color: var(--li-muted); font-size: 15.5px; line-height: 1.45; }
-.li-menu-row-price { color: var(--li-blue); font: 400 19px "Caprasimo", cursive; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .li-menu-aside { display: grid; width: 100%; max-width: 420px; justify-self: end; }
 .li-menu-feature-photo { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 2px solid var(--li-blue); border-bottom: 0; border-radius: 24px 24px 0 0; background: var(--li-blue); }
 .li-menu-roast { padding: 24px; border: 2px solid var(--li-blue); border-radius: 0 0 24px 24px; background: var(--li-yellow); }
@@ -290,10 +285,6 @@
   .li-reasons-carousel-nav button:disabled { opacity: .36; cursor: default; }
   .li-reasons-carousel-count { color: var(--li-muted); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
   .li-reasons-carousel-count strong { color: var(--li-blue); font-size: 16px; }
-  .li-menu-row { grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; }
-  .li-menu-row-name { grid-row: 1; grid-column: 1; }
-  .li-menu-row-price { grid-row: 1; grid-column: 2; text-align: right; }
-  .li-menu-row-desc { grid-row: 2; grid-column: 1 / -1; }
   .li-events-head { align-items: flex-start; flex-direction: column; gap: 8px; }
   .li-events-head .li-text-link { margin-top: 0; }
   .li-events-empty { grid-template-columns: 1fr; justify-items: center; padding: 24px 20px; text-align: center; }
