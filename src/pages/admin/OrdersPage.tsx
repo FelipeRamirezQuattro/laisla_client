@@ -8,6 +8,7 @@ import { CafeTable, Order, OrderItem, Recipe, RecipeCategoryOption, RecipeVarian
 import { formatCOP } from '../../utils/formatCurrency';
 import { todayLocal } from '../../utils/formatDate';
 import { useToast } from '../../hooks/useToast';
+import { useConfirm } from '../../hooks/useConfirm';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { PageLoader } from '../../components/ui/Spinner';
@@ -58,6 +59,7 @@ export function OrdersPage() {
   const [split, setSplit] = useState<SplitState | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
   const toast = useToast();
+  const confirm = useConfirm();
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -275,6 +277,22 @@ export function OrdersPage() {
     }
   }, [searchParams, orders, editingOrderId]);
 
+  // El pedido se pide por id: puede no estar entre los 50 que carga la pantalla.
+  const editTableOrder = async (table: CafeTable) => {
+    const orderId = table.currentOrderId;
+    if (!orderId) return;
+    if (cart.length > 0 && !editingOrderId && !(await confirm({
+      message: 'Se descartarán los productos que aún no has confirmado.',
+      confirmLabel: 'Descartar y editar',
+    }))) return;
+    try {
+      const res = await ordersApi.getOne(orderId);
+      startEditOrder(res.data);
+    } catch {
+      toast.error('Error al abrir el pedido');
+    }
+  };
+
   const handleSaveOrder = async () => {
     if (!selectedTableId || cart.length === 0) {
       toast.error('Selecciona una mesa y al menos una receta');
@@ -364,6 +382,7 @@ export function OrdersPage() {
             walkInId={WALK_IN_ID}
             tableIdOf={tableIdOf}
             onSelect={handleSelectTable}
+            onEdit={editTableOrder}
           />
         </section>
       ) : (

@@ -14,6 +14,8 @@ import { Modal } from '../../components/ui/Modal';
 import { TableStatusBadge } from '../../components/ui/Badge';
 import { PageLoader } from '../../components/ui/Spinner';
 import { todayLocal } from '../../utils/formatDate';
+import { SortableCard, SortableGrid } from '../../components/tables/SortableTables';
+import { moveTable } from '../../utils/tableOrder';
 
 const schema = z.object({
   name: z.string().min(1, 'Nombre requerido'),
@@ -192,6 +194,19 @@ export function TablesPage() {
     }
   };
 
+  // Se ve el cambio al soltar; si no se pudo guardar, se recarga el orden real.
+  const reorder = async (activeId: string, overId?: string) => {
+    const moved = moveTable(tables, activeId, overId);
+    if (!moved) return;
+    setTables(moved.tables);
+    try {
+      await tablesApi.reorder(moved.zoneIds);
+    } catch {
+      toast.error('Error al guardar el orden de las mesas');
+      fetchTables();
+    }
+  };
+
   const saveZone = async (event: FormEvent) => {
     event.preventDefault();
     const label = zoneName.trim();
@@ -301,6 +316,7 @@ export function TablesPage() {
 
       <p className="text-sm text-island-dark/70 font-body">
         El estado reservado corresponde a las reservaciones asignadas para la fecha y hora elegidas.
+        {' '}Arrastra desde el asa para ordenar las mesas de cada zona; así se verán al tomar pedidos.
       </p>
 
       {loading ? <PageLoader /> : (
@@ -311,16 +327,26 @@ export function TablesPage() {
             return (
               <div key={zone.value}>
                 <h2 className="font-body text-lg font-semibold text-island-dark mb-3">{zone.label}</h2>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                <SortableGrid
+                  ids={zoneTables.map((table) => table._id)}
+                  onMove={reorder}
+                  className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+                >
                   {zoneTables.map((table) => (
-                    <div
+                    <SortableCard
                       key={table._id}
-                      className={`bg-white border border-island-blue/20 rounded-xl p-4 ${statusBorder[table.status]} transition-all hover:shadow-sm`}
+                      id={table._id}
+                      name={table.name}
+                      // Con una búsqueda activa solo se ve parte de la zona.
+                      disabled={!!normalizedSearch}
+                      className={`bg-white border border-island-blue/20 rounded-xl p-4 ${statusBorder[table.status]} hover:shadow-sm`}
+                      header={(
+                        <>
+                          <span className="min-w-0 flex-1 truncate font-body font-semibold text-island-dark text-sm">{table.name}</span>
+                          <span className="shrink-0 text-xs text-island-dark/70">{table.capacity}p</span>
+                        </>
+                      )}
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="min-w-0 truncate pr-2 font-body font-semibold text-island-dark text-sm">{table.name}</span>
-                        <span className="shrink-0 text-xs text-island-dark/70">{table.capacity}p</span>
-                      </div>
                       <div>
                         <TableStatusBadge status={table.status} />
                       </div>
@@ -354,14 +380,14 @@ export function TablesPage() {
                           Eliminar
                         </Button>
                       </div>
-                    </div>
+                    </SortableCard>
                   ))}
                   {zoneTables.length === 0 && (
                     <div className="border border-dashed border-island-blue/20 rounded-xl p-4 bg-white flex items-center justify-center">
                       <span className="text-xs text-island-dark/70 font-body">Sin mesas</span>
                     </div>
                   )}
-                </div>
+                </SortableGrid>
               </div>
             );
           })}

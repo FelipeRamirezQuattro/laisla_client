@@ -24,6 +24,7 @@ vi.mock('../../api/costs', () => ({
     getCategories: () => Promise.resolve({ data: [{ value: 'bebidas', label: 'Bebidas' }] }),
   },
 }));
+vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 
 async function takeOrder() {
