@@ -1,7 +1,11 @@
 import { itemKey } from '../components/orders/CartPanel';
 import type { OrderItem, OrderPayment, PaymentMethod } from '../types';
 
-export interface SplitPayer { method: PaymentMethod; paid: boolean }
+export interface SplitPayer {
+  method: PaymentMethod;
+  /** Monto que se marcó como pagado; la marca solo vale mientras siga siendo su parte. */
+  paidAmount?: number;
+}
 export interface SplitPerson extends SplitPayer { id: string; name: string }
 export interface SplitState {
   mode: 'equal' | 'people';
@@ -14,7 +18,7 @@ export interface SplitLine { key: string; name: string; quantity: number; amount
 
 const MIN_PARTS = 2;
 const MAX_PARTS = 20;
-const newPayer = (): SplitPayer => ({ method: 'cash', paid: false });
+const newPayer = (): SplitPayer => ({ method: 'cash' });
 
 export function splitLines(items: OrderItem[]): SplitLine[] {
   const lines = new Map<string, SplitLine>();
@@ -112,18 +116,6 @@ export function peopleShares(state: SplitState, lines: SplitLine[]): { amounts: 
   }
   const shares = roundShares([...raw.values()]);
   return { amounts: Object.fromEntries([...raw.keys()].map((id, i) => [id, shares[i]])), unassigned };
-}
-
-export function clearStalePaid(prev: SplitState, next: SplitState, total: number, lines: SplitLine[]): SplitState {
-  const prevEqual = equalShares(total, prev.equalParts.length);
-  const nextEqual = equalShares(total, next.equalParts.length);
-  const prevPeople = peopleShares(prev, lines).amounts;
-  const nextPeople = peopleShares(next, lines).amounts;
-  return {
-    ...next,
-    equalParts: next.equalParts.map((part, i) => (part.paid && prevEqual[i] !== nextEqual[i] ? { ...part, paid: false } : part)),
-    people: next.people.map((p) => (p.paid && prevPeople[p.id] !== nextPeople[p.id] ? { ...p, paid: false } : p)),
-  };
 }
 
 export function splitPayments(state: SplitState, total: number, lines: SplitLine[]): OrderPayment[] | null {

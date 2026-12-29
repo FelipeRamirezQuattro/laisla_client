@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,5 +86,18 @@ describe('BillingPage: dividir cuenta', () => {
     await user.click(screen.getByRole('button', { name: 'Dividir cuenta' }));
     await user.click(confirmButton());
     expect(loadSplit('o1')).not.toBeNull();
+  });
+
+  it('si el pedido cambia, "Pagó" no queda marcado sobre otro monto', async () => {
+    const user = await openBilling();
+    await user.click(screen.getByRole('button', { name: 'Dividir cuenta' }));
+    await user.click(screen.getAllByLabelText('Pagó')[0]);
+    expect(screen.getAllByLabelText('Pagó')[0]).toBeChecked();
+    cleanup();
+
+    const extra = { productId: 'torta', productName: 'Torta', quantity: 1, unitPrice: 5000 };
+    getAll.mockResolvedValue({ data: { orders: [{ ...order, total: 17000, items: [...order.items, extra] }] } });
+    await openBilling();
+    expect(screen.getAllByLabelText('Pagó')[0]).not.toBeChecked();
   });
 });

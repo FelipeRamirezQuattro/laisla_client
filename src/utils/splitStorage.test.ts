@@ -26,4 +26,22 @@ describe('splitStorage', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
     expect(() => saveSplit('a', newSplit())).not.toThrow();
   });
+
+  it('descarta datos con una forma inesperada en lugar de romper la factura', () => {
+    const good = newSplit();
+    const bad = [
+      { ...good, units: null },
+      { ...good, units: { 'cafe:': [null] } },
+      { ...good, units: { 'cafe:': 'p1' } },
+      { ...good, equalParts: [null, null] },
+      { ...good, equalParts: [] },
+      { ...good, people: [{ method: 'cash' }] },
+    ];
+    for (const state of bad) {
+      localStorage.setItem('split:a', JSON.stringify({ savedAt: Date.now(), state }));
+      expect(loadSplit('a'), JSON.stringify(state)).toBeNull();
+    }
+    localStorage.setItem('split:a', JSON.stringify({ state: good }));
+    expect(loadSplit('a')).toBeNull();
+  });
 });

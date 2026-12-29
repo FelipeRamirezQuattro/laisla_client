@@ -44,4 +44,14 @@ describe('BillSplitPanel', () => {
     expect(screen.getAllByLabelText('Método de pago')).toHaveLength(2);
     expect(screen.getAllByLabelText('Pagó')).toHaveLength(2);
   });
+
+  it('"Pagó" solo se mantiene mientras el monto sea el mismo', async () => {
+    const user = userEvent.setup();
+    render(<Harness showPayment />);
+    await user.click(screen.getAllByLabelText('Pagó')[0]);
+    await user.click(screen.getByRole('button', { name: 'Más personas' }));
+    expect(screen.getAllByLabelText('Pagó')[0]).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Menos personas' }));
+    expect(screen.getAllByLabelText('Pagó')[0]).toBeChecked();
+  });
 });

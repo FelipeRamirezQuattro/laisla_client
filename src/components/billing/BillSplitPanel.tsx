@@ -1,7 +1,7 @@
 import { Minus, Plus, X } from 'lucide-react';
 import type { PaymentMethod } from '../../types';
 import {
-  addPerson, clearStalePaid, equalShares, peopleShares, removePerson, setPartCount,
+  addPerson, equalShares, peopleShares, removePerson, setPartCount,
   SplitLine, SplitPayer, SplitState, toggleUnit,
 } from '../../utils/billSplit';
 import { formatCOP } from '../../utils/formatCurrency';
@@ -22,7 +22,7 @@ const chip = (active: boolean) =>
     active ? 'border-island-dark bg-island-dark text-white' : 'border-island-blue/20 bg-white text-island-dark hover:bg-gray-100'
   }`;
 
-function PaymentFields({ payer, onChange }: { payer: SplitPayer; onChange: (patch: Partial<SplitPayer>) => void }) {
+function PaymentFields({ payer, share, onChange }: { payer: SplitPayer; share: number; onChange: (patch: Partial<SplitPayer>) => void }) {
   return (
     <div className="flex items-center gap-3">
       <select
@@ -34,7 +34,7 @@ function PaymentFields({ payer, onChange }: { payer: SplitPayer; onChange: (patc
         {paymentOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
       <label className="flex min-h-9 items-center gap-2 font-body text-sm text-island-dark">
-        <input type="checkbox" className="h-4 w-4" checked={payer.paid} onChange={(event) => onChange({ paid: event.target.checked })} />
+        <input type="checkbox" className="h-4 w-4" checked={payer.paidAmount === share} onChange={(event) => onChange({ paidAmount: event.target.checked ? share : undefined })} />
         Pagó
       </label>
     </div>
@@ -42,21 +42,20 @@ function PaymentFields({ payer, onChange }: { payer: SplitPayer; onChange: (patc
 }
 
 export function BillSplitPanel({ lines, total, value, onChange, showPayment }: Props) {
-  const update = (next: SplitState) => onChange(clearStalePaid(value, next, total, lines));
   const equal = equalShares(total, value.equalParts.length);
   const { amounts, unassigned } = peopleShares(value, lines);
   const personLabel = (name: string, index: number) => name.trim() || `Persona ${index + 1}`;
 
   const patchPart = (index: number, patch: Partial<SplitPayer>) =>
-    update({ ...value, equalParts: value.equalParts.map((part, i) => (i === index ? { ...part, ...patch } : part)) });
+    onChange({ ...value, equalParts: value.equalParts.map((part, i) => (i === index ? { ...part, ...patch } : part)) });
   const patchPerson = (id: string, patch: Partial<SplitState['people'][number]>) =>
-    update({ ...value, people: value.people.map((person) => (person.id === id ? { ...person, ...patch } : person)) });
+    onChange({ ...value, people: value.people.map((person) => (person.id === id ? { ...person, ...patch } : person)) });
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
         {([['equal', 'Partes iguales'], ['people', 'Por persona']] as const).map(([mode, label]) => (
-          <button key={mode} type="button" aria-pressed={value.mode === mode} className={chip(value.mode === mode)} onClick={() => update({ ...value, mode })}>
+          <button key={mode} type="button" aria-pressed={value.mode === mode} className={chip(value.mode === mode)} onClick={() => onChange({ ...value, mode })}>
             {label}
           </button>
         ))}
@@ -67,11 +66,11 @@ export function BillSplitPanel({ lines, total, value, onChange, showPayment }: P
           <div className="flex items-center justify-between gap-3">
             <span className="font-body text-sm font-medium text-island-dark">Número de personas</span>
             <div className="flex items-center gap-2">
-              <button type="button" aria-label="Menos personas" className={chip(false)} onClick={() => update(setPartCount(value, value.equalParts.length - 1))}>
+              <button type="button" aria-label="Menos personas" className={chip(false)} onClick={() => onChange(setPartCount(value, value.equalParts.length - 1))}>
                 <Minus size={14} />
               </button>
               <span className="w-8 text-center font-body font-semibold text-island-dark">{value.equalParts.length}</span>
-              <button type="button" aria-label="Más personas" className={chip(false)} onClick={() => update(setPartCount(value, value.equalParts.length + 1))}>
+              <button type="button" aria-label="Más personas" className={chip(false)} onClick={() => onChange(setPartCount(value, value.equalParts.length + 1))}>
                 <Plus size={14} />
               </button>
             </div>
@@ -82,7 +81,7 @@ export function BillSplitPanel({ lines, total, value, onChange, showPayment }: P
                 <span>Parte {index + 1}</span>
                 <strong data-share>{formatCOP(equal[index])}</strong>
               </div>
-              {showPayment && <PaymentFields payer={part} onChange={(patch) => patchPart(index, patch)} />}
+              {showPayment && <PaymentFields payer={part} share={equal[index]} onChange={(patch) => patchPart(index, patch)} />}
             </div>
           ))}
         </>
@@ -104,15 +103,15 @@ export function BillSplitPanel({ lines, total, value, onChange, showPayment }: P
                   type="button"
                   aria-label={`Quitar ${personLabel(person.name, index)}`}
                   className="p-2 text-island-dark/60 hover:text-island-dark"
-                  onClick={() => update(removePerson(value, person.id))}
+                  onClick={() => onChange(removePerson(value, person.id))}
                 >
                   <X size={16} />
                 </button>
               </div>
-              {showPayment && <PaymentFields payer={person} onChange={(patch) => patchPerson(person.id, patch)} />}
+              {showPayment && <PaymentFields payer={person} share={amounts[person.id]} onChange={(patch) => patchPerson(person.id, patch)} />}
             </div>
           ))}
-          <Button type="button" variant="secondary" onClick={() => update(addPerson(value))}>
+          <Button type="button" variant="secondary" onClick={() => onChange(addPerson(value))}>
             <Plus size={14} /> Agregar persona
           </Button>
 
@@ -133,7 +132,7 @@ export function BillSplitPanel({ lines, total, value, onChange, showPayment }: P
                         type="button"
                         aria-pressed={assigned.includes(person.id)}
                         className={chip(assigned.includes(person.id))}
-                        onClick={() => update(toggleUnit(value, line.key, unit, person.id))}
+                        onClick={() => onChange(toggleUnit(value, line.key, unit, person.id))}
                       >
                         {personLabel(person.name, index)}
                       </button>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderItem } from '../types';
 import {
-  addPerson, clearStalePaid, equalShares, newSplit, peopleShares, reconcileSplit,
-  removePerson, setPartCount, splitLines, splitPayments, SplitState, toggleUnit,
+  addPerson, equalShares, newSplit, peopleShares, reconcileSplit,
+  removePerson, splitLines, splitPayments, SplitState, toggleUnit,
 } from './billSplit';
 
 const item = (productId: string, quantity: number, unitPrice: number) =>
@@ -44,13 +44,7 @@ describe('billSplit', () => {
   });
   it('suma por método y omite a quien no debe nada', () => {
     const s: SplitState = { ...newSplit(), equalParts: [
-      { method: 'cash', paid: false }, { method: 'nequi', paid: false }, { method: 'cash', paid: false }] };
+      { method: 'cash' }, { method: 'nequi' }, { method: 'cash' }] };
     expect(splitPayments(s, 9000, lines)).toEqual([{ method: 'cash', amount: 6000 }, { method: 'nequi', amount: 3000 }]);
-  });
-  it('borra "pagó" solo donde cambió el monto', () => {
-    const paid = setPartCount(newSplit(), 2);
-    paid.equalParts[0].paid = true;
-    expect(clearStalePaid(paid, setPartCount(paid, 3), 9000, lines).equalParts[0].paid).toBe(false);
-    expect(clearStalePaid(paid, paid, 9000, lines).equalParts[0].paid).toBe(true);
   });
 });
