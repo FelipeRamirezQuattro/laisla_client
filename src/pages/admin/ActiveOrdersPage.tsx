@@ -1,3 +1,4 @@
+import { clearSplit } from '../../utils/splitStorage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, Check, Eye, Pencil, Trash2, Volume2, VolumeX } from 'lucide-react';
@@ -152,6 +153,7 @@ export function ActiveOrdersPage() {
     try {
       await ordersApi.cancel(cancelTarget._id, { reason, reasonDetail });
       toast.success('Pedido eliminado');
+      clearSplit(cancelTarget._id);
       setCancelTarget(null);
       fetchData();
     } catch {

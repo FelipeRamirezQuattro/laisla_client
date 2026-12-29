@@ -14,6 +14,9 @@ import { PageLoader } from '../../components/ui/Spinner';
 import { TableSelector, TableSummary } from '../../components/orders/TableStep';
 import { RecipeStep } from '../../components/orders/RecipeStep';
 import { CartPanel, itemKey } from '../../components/orders/CartPanel';
+import { BillSplitPanel } from '../../components/billing/BillSplitPanel';
+import { newSplit, reconcileSplit, splitLines, SplitState } from '../../utils/billSplit';
+import { clearSplit, loadSplit, saveSplit } from '../../utils/splitStorage';
 
 const WALK_IN_ID = 'walk-in';
 const walkInTable: CafeTable = {
@@ -51,6 +54,9 @@ export function OrdersPage() {
   const [editingOrderId, setEditingOrderId] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  // Solo vive en este navegador: nunca se envía con el pedido.
+  const [split, setSplit] = useState<SplitState | null>(null);
+  const [splitOpen, setSplitOpen] = useState(false);
   const toast = useToast();
 
   const fetchData = useCallback(async () => {
@@ -106,6 +112,28 @@ export function OrdersPage() {
   const cartTotal = cart.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
   const cartTax = cart.reduce((sum, item) => sum + item.quantity * (item.taxAmount ?? 0), 0);
   const cartNet = cartTotal - cartTax;
+
+  // Al quitar productos se descartan sus asignaciones, para que no reaparezcan
+  // si luego se vuelven a agregar.
+  useEffect(() => {
+    setSplit((current) => current && reconcileSplit(current, splitLines(cart)));
+  }, [cart]);
+
+  const openSplit = () => {
+    setSplit((current) => current ?? reconcileSplit(newSplit(), splitLines(cart)));
+    setSplitOpen(true);
+  };
+
+  const removeSplit = () => {
+    setSplit(null);
+    setSplitOpen(false);
+  };
+
+  const keepSplit = (orderId: string) => {
+    const lines = splitLines(cart);
+    if (split && lines.length > 0) saveSplit(orderId, reconcileSplit(split, lines));
+    else clearSplit(orderId);
+  };
 
   const handleSelectTable = (tableId: string) => {
     setSelectedTableId(tableId);
@@ -215,6 +243,8 @@ export function OrdersPage() {
     setCart([]);
     setEditingOrderId('');
     setConfirmOpen(false);
+    setSplit(null);
+    setSplitOpen(false);
     setWizardStep('table');
     setRecipeSearch('');
   };
@@ -223,6 +253,7 @@ export function OrdersPage() {
     setEditingOrderId(order._id);
     setSelectedTableId(tableIdOf(order.tableId));
     setCart(order.items.map((item) => ({ ...item })));
+    setSplit(loadSplit(order._id));
     setWizardStep('recipe');
     setRecipeSearch('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -258,14 +289,16 @@ export function OrdersPage() {
           serviceDate: selectedDate,
           items: cart,
         });
+        keepSplit(editingOrderId);
         toast.success('Pedido actualizado');
       } else {
-        await ordersApi.create({
+        const res = await ordersApi.create({
           tableId: selectedTableId === WALK_IN_ID ? null : selectedTableId,
           orderType: selectedTableId === WALK_IN_ID ? 'walk-in' : 'table',
           serviceDate: selectedDate,
           items: cart,
         });
+        keepSplit(res.data._id);
         toast.success('Pedido creado');
       }
       resetOrderForm();
@@ -355,16 +388,29 @@ export function OrdersPage() {
             cartNet={cartNet}
             hasTable={!!selectedTable}
             editingOrderId={editingOrderId}
-            onClear={() => setCart([])}
+            onClear={() => { setCart([]); setSplit(null); }}
             onChangeQty={changeQty}
             onRemoveItem={removeItem}
             onComplimentary={markComplimentary}
             onRemoveComplimentary={unmarkComplimentary}
             onConfirm={() => setConfirmOpen(true)}
+            onSplit={openSplit}
             disabled={!selectedTableId || cart.length === 0}
           />
         </section>
       )}
+
+      <Modal isOpen={splitOpen && !!split} onClose={() => setSplitOpen(false)} title="Dividir cuenta" size="lg">
+        {split && (
+          <div className="space-y-4">
+            <BillSplitPanel lines={splitLines(cart)} total={cartTotal} value={split} onChange={setSplit} showPayment={false} />
+            <div className="flex justify-end gap-3">
+              <Button variant="ghost" onClick={removeSplit}>Quitar división</Button>
+              <Button onClick={() => setSplitOpen(false)}>Listo</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} title={editingOrderId ? 'Actualizar pedido' : 'Confirmar pedido'} size="lg">
         <div className="space-y-4">

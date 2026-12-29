@@ -1,3 +1,4 @@
+import { clearSplit } from '../../../utils/splitStorage';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -124,6 +125,7 @@ export function ShiftOrdersPage() {
     try {
       const res = await ordersApi.bulkRemove(ids);
       const { deleted, skipped } = res.data;
+      ids.filter((id) => !skipped.some((item) => item.id === id)).forEach(clearSplit);
       if (skipped.length > 0) toast.error(`${skipped.length} pedido(s) no se eliminaron: ${skipped[0].reason}`);
       if (deleted > 0) toast.success(`${deleted} pedido(s) eliminado(s)`);
       await Promise.all([fetchOrders(), fetchShifts()]);

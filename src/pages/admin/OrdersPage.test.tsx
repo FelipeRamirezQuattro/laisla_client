@@ -1,0 +1,82 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadSplit } from '../../utils/splitStorage';
+import { OrdersPage } from './OrdersPage';
+
+const { create } = vi.hoisted(() => ({ create: vi.fn() }));
+
+vi.mock('../../api/orders', () => ({
+  ordersApi: { getAll: () => Promise.resolve({ data: { orders: [] } }), create, update: vi.fn() },
+}));
+vi.mock('../../api/tables', () => ({
+  tablesApi: {
+    getAll: () => Promise.resolve({ data: [] }),
+    getZones: () => Promise.resolve({ data: [] }),
+  },
+}));
+vi.mock('../../api/costs', () => ({
+  recipesApi: {
+    getAll: () => Promise.resolve({
+      data: [{ _id: 'cafe', name: 'Café', category: 'bebidas', variants: [{ size: 'Taza', salePrice: 5000 }] }],
+    }),
+    getCategories: () => Promise.resolve({ data: [{ value: 'bebidas', label: 'Bebidas' }] }),
+  },
+}));
+vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+
+async function takeOrder() {
+  const user = userEvent.setup();
+  render(<MemoryRouter><OrdersPage /></MemoryRouter>);
+  await user.click(await screen.findByRole('button', { name: /Sin mesa \/ Mostrador/ }));
+  const variant = screen.getByRole('button', { name: /Taza/ });
+  await user.click(variant);
+  await user.click(variant);
+  return user;
+}
+
+async function splitByPerson(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Dividir cuenta' }));
+  await user.click(screen.getByRole('button', { name: 'Por persona' }));
+  await user.click(screen.getByRole('button', { name: 'Agregar persona' }));
+  const unit = screen.getByRole('group', { name: 'Café Taza (1 de 2)' });
+  await user.click(within(unit).getByRole('button', { name: 'Persona 1' }));
+  await user.click(screen.getByRole('button', { name: 'Listo' }));
+}
+
+async function confirmOrder(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }));
+  await user.click(screen.getByRole('button', { name: 'Crear pedido' }));
+  await waitFor(() => expect(create).toHaveBeenCalled());
+}
+
+describe('OrdersPage: dividir cuenta', () => {
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+    create.mockResolvedValue({ data: { _id: 'nuevo' } });
+  });
+
+  it('guarda la división del pedido nuevo sin enviarla al servidor', async () => {
+    const user = await takeOrder();
+    await splitByPerson(user);
+    await confirmOrder(user);
+    await waitFor(() => expect(loadSplit('nuevo')?.units).toEqual({ 'cafe:Taza': [['p1'], []] }));
+    expect(JSON.stringify(create.mock.calls[0][0])).not.toMatch(/split|people|"units"|p1/);
+  });
+
+  it('sin dividir no guarda nada', async () => {
+    const user = await takeOrder();
+    await confirmOrder(user);
+    expect(loadSplit('nuevo')).toBeNull();
+  });
+
+  it('vaciar el pedido descarta la división anterior', async () => {
+    const user = await takeOrder();
+    await splitByPerson(user);
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+    await user.click(screen.getByRole('button', { name: /Taza/ }));
+    await confirmOrder(user);
+    expect(loadSplit('nuevo')).toBeNull();
+  });
+});

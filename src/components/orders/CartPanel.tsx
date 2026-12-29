@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Gift, Minus, Plus, X } from 'lucide-react';
+import { Gift, Minus, Plus, Users, X } from 'lucide-react';
 import { OrderItem } from '../../types';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -23,6 +23,7 @@ interface CartPanelProps {
   onComplimentary: (key: string, units: number, reason: string) => void;
   onRemoveComplimentary: (key: string) => void;
   onConfirm: () => void;
+  onSplit: () => void;
   disabled: boolean;
 }
 
@@ -39,6 +40,7 @@ export function CartPanel({
   onComplimentary,
   onRemoveComplimentary,
   onConfirm,
+  onSplit,
   disabled,
 }: CartPanelProps) {
   const [compKey, setCompKey] = useState<string | null>(null);
@@ -132,6 +134,11 @@ export function CartPanel({
       <Button className="w-full mt-4" disabled={disabled} onClick={onConfirm}>
         {editingOrderId ? 'Actualizar pedido' : 'Confirmar pedido'}
       </Button>
+      {cartTotal > 0 && (
+        <Button variant="secondary" className="w-full mt-2" onClick={onSplit}>
+          <Users size={14} /> Dividir cuenta
+        </Button>
+      )}
       {compItem && (
         <Modal isOpen onClose={() => setCompKey(null)} title="Marcar como cortesía">
           <div className="space-y-4">

@@ -8,7 +8,7 @@ import { BillingPage } from './BillingPage';
 const { getAll, close, cancel } = vi.hoisted(() => ({ getAll: vi.fn(), close: vi.fn(), cancel: vi.fn() }));
 
 vi.mock('../../api/orders', () => ({ ordersApi: { getAll, close, cancel } }));
-vi.mock('../../api/tables', () => ({ tablesApi: { getAll: vi.fn().mockResolvedValue({ data: [] }) } }));
+vi.mock('../../api/tables', () => ({ tablesApi: { getAll: () => Promise.resolve({ data: [] }) } }));
 vi.mock('../../api/fiscal', () => ({ fiscalApi: { getOrderTicket: vi.fn() } }));
 vi.mock('../../api/printing', () => ({
   printConfigApi: { get: () => Promise.resolve({ data: null }) },
