@@ -1,4 +1,4 @@
-import { AlertTriangle, Eye, Mail, Pencil, Printer as PrinterIcon, ReceiptText, Trash2 } from 'lucide-react';
+import { AlertTriangle, Eye, Mail, Pencil, Printer as PrinterIcon, ReceiptText, Trash2, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -18,6 +18,9 @@ import { PageLoader } from '../../components/ui/Spinner';
 import { CancelOrderModal, OrderDetailDrawer } from '../../components/orders/OrderWorkflow';
 import { FiscalCustomerSelect } from '../../components/fiscal/FiscalCustomerSelect';
 import { SplitPaymentEditor } from '../../components/billing/SplitPaymentEditor';
+import { BillSplitPanel } from '../../components/billing/BillSplitPanel';
+import { newSplit, reconcileSplit, splitLines, splitPayments, SplitState } from '../../utils/billSplit';
+import { clearSplit, loadSplit, saveSplit } from '../../utils/splitStorage';
 import { formatOrderPayments, paymentsAreValid } from '../../utils/payments';
 import { fiscalApi } from '../../api/fiscal';
 import { printConfigApi, printingAlertsApi, printJobsApi } from '../../api/printing';
@@ -61,6 +64,7 @@ export function BillingPage() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [payments, setPayments] = useState<OrderPayment[]>([{ method: 'cash', amount: 0 }]);
   const [amountReceived, setAmountReceived] = useState('');
+  const [split, setSplit] = useState<SplitState | null>(null);
   const [statusFilter, setStatusFilter] = useState('delivered');
   const [dateFrom, setDateFrom] = useState(todayInput());
   const [dateTo, setDateTo] = useState(todayInput());
@@ -185,12 +189,30 @@ export function BillingPage() {
   const invoiceTax = (order: Order) => order.items.reduce((sum, item) => sum + lineTax(item), 0);
   const invoiceNet = (order: Order) => order.total - invoiceTax(order);
 
-  const handleCloseOrder = async () => {
+  // Dividiendo la cuenta, los pagos salen de la división; si no, del editor.
+  const closeLines = closeOrder ? splitLines(closeOrder.items) : [];
+  const closePayments = closeOrder && split ? splitPayments(split, closeOrder.total, closeLines) : split ? null : payments;
+
+  const changeSplit = (next: SplitState) => {
     if (!closeOrder) return;
+    setSplit(next);
+    saveSplit(closeOrder._id, next);
+  };
+
+  const stopSplitting = () => {
+    if (!closeOrder) return;
+    clearSplit(closeOrder._id);
+    setSplit(null);
+    setPayments([{ method: 'cash', amount: closeOrder.total }]);
+  };
+
+  const handleCloseOrder = async () => {
+    if (!closeOrder || (closeOrder.total > 0 && !closePayments)) return;
     try {
       const parsedAmount = amountReceived.trim() ? Number(amountReceived) : undefined;
-      const res = await ordersApi.close(closeOrder._id, closeOrder.total === 0 ? [] : payments, closeClientId ?? undefined, parsedAmount);
+      const res = await ordersApi.close(closeOrder._id, closeOrder.total === 0 ? [] : closePayments!, closeClientId ?? undefined, parsedAmount);
       toast.success('Pedido facturado');
+      clearSplit(closeOrder._id);
       setCloseOrder(null);
       setAmountReceived('');
       await fetchData();
@@ -214,6 +236,7 @@ export function BillingPage() {
     try {
       await ordersApi.cancel(cancelTarget._id, { reason, reasonDetail });
       toast.success('Pedido eliminado');
+      clearSplit(cancelTarget._id);
       setCancelTarget(null);
       fetchData();
     } catch {
@@ -278,6 +301,8 @@ export function BillingPage() {
           onClick={() => {
             setPayments([{ method: 'cash', amount: order.total }]);
             setCloseOrder(order);
+            const saved = loadSplit(order._id);
+            setSplit(saved ? reconcileSplit(saved, splitLines(order.items)) : null);
             setAmountReceived('');
             setCloseClientId(typeof order.clientId === 'object' ? order.clientId?._id ?? null : order.clientId ?? null);
           }}
@@ -523,10 +548,20 @@ export function BillingPage() {
               <p className="rounded-lg bg-gray-100 p-3 text-sm text-island-dark font-body">
                 Pedido de cortesía: no hay nada que cobrar. Se facturará con total $0 y se descontarán los insumos.
               </p>
+            ) : split ? (
+              <>
+                <BillSplitPanel lines={closeLines} total={closeOrder.total} value={split} onChange={changeSplit} showPayment />
+                <Button type="button" variant="ghost" size="sm" onClick={stopSplitting}>Cobrar sin dividir</Button>
+              </>
             ) : (
-              <SplitPaymentEditor total={closeOrder.total} value={payments} onChange={setPayments} />
+              <>
+                <Button type="button" variant="secondary" size="sm" onClick={() => changeSplit(reconcileSplit(newSplit(), closeLines))}>
+                  <Users size={14} /> Dividir cuenta
+                </Button>
+                <SplitPaymentEditor total={closeOrder.total} value={payments} onChange={setPayments} />
+              </>
             )}
-            {closeOrder.total > 0 && payments.some((p) => p.method === 'cash') && (
+            {closeOrder.total > 0 && closePayments?.some((p) => p.method === 'cash') && (
               <Input
                 label="Monto recibido (opcional)"
                 type="number"
@@ -543,7 +578,7 @@ export function BillingPage() {
             />
             <div className="flex justify-end gap-3">
               <Button variant="secondary" onClick={() => setCloseOrder(null)}>Cancelar</Button>
-              <Button onClick={handleCloseOrder} disabled={closeOrder.total > 0 && !paymentsAreValid(payments, closeOrder.total)}>Confirmar factura</Button>
+              <Button onClick={handleCloseOrder} disabled={closeOrder.total > 0 && !(closePayments && paymentsAreValid(closePayments, closeOrder.total))}>Confirmar factura</Button>
             </div>
           </div>
         </Modal>

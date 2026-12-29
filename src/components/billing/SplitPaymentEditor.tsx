@@ -89,7 +89,7 @@ export function SplitPaymentEditor({ total, value, onChange }: Props) {
       })}
       {value.length < MAX_LINES && (
         <Button type="button" variant="secondary" onClick={addLine}>
-          <Plus size={14} /> Dividir cuenta
+          <Plus size={14} /> Dividir por montos
         </Button>
       )}
     </div>
