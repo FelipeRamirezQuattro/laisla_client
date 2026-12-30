@@ -82,6 +82,48 @@ describe('usePricedCart', () => {
     expect(hook.result.current).toEqual({ priced: null, pricing: false, failed: false });
   });
 
+  it.each([['vacío', []], ['distinto', cart(2)]])(
+    'al volver a un carrito ya respondido, pasando por uno %s, pide el precio de nuevo',
+    async (_, between) => {
+      const { spy, calls } = mockPreview();
+      const hook = setup(cart(1));
+      await wait();
+      await act(async () => calls[0].resolve(13000));
+      hook.rerender({ items: between });
+      hook.rerender({ items: cart(1) });
+      expect(hook.result.current).toEqual({ priced: null, pricing: true, failed: false });
+      await wait();
+      expect(spy).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('al reintentar un carrito que falló no sigue mostrando el fallo', async () => {
+    const { calls } = mockPreview();
+    const hook = setup(cart(1));
+    await wait();
+    await act(async () => calls[0].reject());
+    hook.rerender({ items: [] });
+    hook.rerender({ items: cart(1) });
+    expect(hook.result.current).toEqual({ priced: null, pricing: true, failed: false });
+  });
+
+  it('vuelve a pedir el precio si cambia solo el pedido o solo las promociones quitadas', async () => {
+    const { spy } = mockPreview();
+    const items = cart(2);
+    const hook = renderHook(
+      ({ orderId, excluded }) => usePricedCart(items, orderId, excluded),
+      { initialProps: { orderId: 'o1', excluded: [] as string[] } }
+    );
+    await wait();
+    hook.rerender({ orderId: 'o2', excluded: [] });
+    await wait();
+    hook.rerender({ orderId: 'o2', excluded: ['isla'] });
+    await wait();
+    expect(spy.mock.calls.map(([data]) => [data.orderId, data.excludedPromotionIds])).toEqual([
+      ['o1', []], ['o2', []], ['o2', ['isla']],
+    ]);
+  });
+
   it('avisa cuando la vista previa falla', async () => {
     const { calls } = mockPreview();
     const hook = setup(cart(2));

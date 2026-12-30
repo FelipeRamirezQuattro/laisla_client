@@ -3,6 +3,7 @@ import { ordersApi } from '../api/orders';
 import type { OrderItem, PreviewResult } from '../types';
 
 const DELAY_MS = 250;
+const EMPTY: { request: string; priced: PreviewResult | null } = { request: '', priced: null };
 
 /**
  * Vista previa del precio del carrito con promociones. `priced` solo trae el precio
@@ -13,7 +14,7 @@ export function usePricedCart(cart: OrderItem[], orderId: string, excludedIds: s
   const request = cart.length > 0
     ? JSON.stringify({ orderId: orderId || undefined, items: cart, excludedPromotionIds: excludedIds })
     : '';
-  const [response, setResponse] = useState<{ request: string; priced: PreviewResult | null }>({ request: '', priced: null });
+  const [response, setResponse] = useState(EMPTY);
 
   useEffect(() => {
     if (!request) return;
@@ -27,6 +28,8 @@ export function usePricedCart(cart: OrderItem[], orderId: string, excludedIds: s
     return () => {
       stale = true;
       clearTimeout(timer);
+      // Una respuesta no sobrevive a su petición: las promociones pueden haber cambiado.
+      setResponse(EMPTY);
     };
   }, [request]);
 
