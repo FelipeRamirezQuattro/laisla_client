@@ -2,11 +2,14 @@ import type { Event } from "../../../types";
 
 export const homeImages = {
   hero: {
-    src: "/images/home/hero-barista.jpg",
+    src: "/images/home/hero-barista.jpeg",
     alt: "Barista preparando café en La Isla",
   },
   reasons: [
-    { src: "/images/home/space-maquina.jpg", alt: "Máquina de espresso preparando café" },
+    {
+      src: "/images/home/space-maquina.jpg",
+      alt: "Máquina de espresso preparando café",
+    },
     { src: "/images/home/space-mesa.jpg", alt: "Mesa para trabajar" },
     { src: "/images/home/space-mesera.jpg", alt: "Mesera sirviendo café" },
   ],
