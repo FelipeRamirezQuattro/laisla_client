@@ -46,10 +46,15 @@ export const bookingHours = ["14:00", "16:00", "18:00", "20:00"];
 
 export function eventDateParts(event: Event) {
   const date = new Date(event.date);
-  const day = new Intl.DateTimeFormat("es-CO", { day: "2-digit" }).format(date);
+  // La fecha del evento es medianoche UTC del día elegido: se formatea en UTC.
+  const day = new Intl.DateTimeFormat("es-CO", {
+    day: "2-digit",
+    timeZone: "UTC",
+  }).format(date);
   const month = new Intl.DateTimeFormat("es-CO", {
     weekday: "short",
     month: "short",
+    timeZone: "UTC",
   })
     .format(date)
     .replace(".", "");
@@ -62,6 +67,7 @@ export function eventDateTimeLabel(event: Event) {
     weekday: "long",
     day: "numeric",
     month: "short",
+    timeZone: "UTC",
   }).format(date);
   return `${dateLabel} · ${event.time}`;
 }
