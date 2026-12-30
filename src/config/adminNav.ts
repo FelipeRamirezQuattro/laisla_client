@@ -31,6 +31,7 @@ import {
   FileText,
   Settings2,
   Printer,
+  Percent,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -107,6 +108,17 @@ export const ADMIN_NAV: AdminNavEntry[] = [
       { to: '/admin/carta-imagenes', label: 'Carta en imágenes', Icon: Images },
       { to: '/admin/reports', label: 'Reportes', Icon: BarChart2 },
       { to: '/admin/reports/tendencias', label: 'Tendencia de ventas', Icon: TrendingUp },
+    ],
+  },
+
+  {
+    id: 'promociones',
+    label: 'Promociones',
+    Icon: Percent,
+    gate: 'admin',
+    openMatch: '/admin/promociones',
+    items: [
+      { to: '/admin/promociones', label: 'Promociones', Icon: Percent },
     ],
   },
 

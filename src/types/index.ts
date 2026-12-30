@@ -88,6 +88,27 @@ export interface PromoGroup {
   options: Array<{ recipeId: string; variantSize?: string }>; // sin tamaño = cualquiera
 }
 
+export interface DailyPickChoice {
+  recipeId: string;
+  variantSize?: string;
+}
+
+/** Datos que edita el administrador. */
+export interface PromotionInput {
+  name: string;
+  kind: 'standard' | 'daily';
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string;
+  groups: PromoGroup[];
+  benefit: { type: 'fixed_price' | 'percent'; value: number };
+}
+
+export interface Promotion extends PromotionInput {
+  _id: string;
+  active: boolean;
+  dailyPick?: DailyPickChoice & { date: string };
+}
+
 export interface AppliedPromotion {
   promotionId: string;
   name: string;
