@@ -26,11 +26,11 @@ export const ordersApi = {
       total: number;
     }>;
   }>('/admin/orders/stats/timing', { params }),
-  create: (data: { tableId?: string | null; orderType?: 'table' | 'walk-in'; clientId?: string; items: Order['items']; notes?: string; serviceDate?: string }) =>
+  create: (data: { tableId?: string | null; orderType?: 'table' | 'walk-in'; clientId?: string; items: Order['items']; notes?: string; serviceDate?: string; excludedPromotionIds?: string[] }) =>
     api.post<Order>('/admin/orders', data),
   preview: (data: { orderId?: string; items: OrderItem[]; excludedPromotionIds: string[] }) =>
     api.post<PreviewResult>('/admin/orders/preview-promotions', data),
-  update: (id: string, data: Partial<Order>) => api.put<Order>(`/admin/orders/${id}`, data),
+  update: (id: string, data: Partial<Order> & { excludedPromotionIds?: string[] }) => api.put<Order>(`/admin/orders/${id}`, data),
   deliver: (id: string) => api.patch<Order>(`/admin/orders/${id}/deliver`),
   close: (id: string, payments: OrderPayment[], clientId?: string, amountReceived?: number) =>
     api.patch<Order>(`/admin/orders/${id}/close`, { payments, clientId, amountReceived }),

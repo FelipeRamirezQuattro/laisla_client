@@ -9,6 +9,8 @@ import { formatCOP } from '../../utils/formatCurrency';
 import { todayLocal } from '../../utils/formatDate';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
+import { usePricedCart } from '../../hooks/usePricedCart';
+import { PromotionLines } from '../../components/orders/PromotionLines';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { PageLoader } from '../../components/ui/Spinner';
@@ -20,6 +22,8 @@ import { newSplit, reconcileSplit, splitLines, SplitState } from '../../utils/bi
 import { clearSplit, loadSplit, saveSplit } from '../../utils/splitStorage';
 
 const WALK_IN_ID = 'walk-in';
+// Tope que acepta el servidor por línea.
+const MAX_QUANTITY = 500;
 const walkInTable: CafeTable = {
   _id: WALK_IN_ID,
   name: 'Sin mesa / Mostrador',
@@ -37,6 +41,14 @@ function itemTaxAmount(unitPrice: number, taxRate = 0) {
   if (taxRate <= 0) return 0;
   return unitPrice - unitPrice / (1 + taxRate);
 }
+
+// El carrito siempre guarda precios normales: el descuento lo pone la vista previa.
+// Las líneas guardadas con promoción traen descuento e impuesto ya descontado.
+function atListPrice({ discountAmount, ...item }: OrderItem): OrderItem {
+  return discountAmount ? { ...item, taxAmount: itemTaxAmount(item.unitPrice, item.taxRate) } : item;
+}
+
+const idsKey = (list: Array<{ promotionId: string }>) => JSON.stringify(list.map((p) => p.promotionId).sort());
 
 export function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -57,6 +69,9 @@ export function OrdersPage() {
   const [creating, setCreating] = useState(false);
   // Líneas tal como estaban al empezar a editar, para saber si hay cambios.
   const editingItems = useRef<OrderItem[]>([]);
+  // Promociones quitadas en este pedido; el nombre permite ofrecer volver a aplicarlas.
+  const [excluded, setExcluded] = useState<Array<{ promotionId: string; name: string }>>([]);
+  const editingExcluded = useRef('[]');
   // Solo vive en este navegador: nunca se envía con el pedido.
   const [split, setSplit] = useState<SplitState | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -113,8 +128,13 @@ export function OrdersPage() {
           ? 'Sin mesa / Mostrador'
           : tables.find((item) => item._id === table)?.name || table;
 
-  const cartTotal = cart.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-  const cartTax = cart.reduce((sum, item) => sum + item.quantity * (item.taxAmount ?? 0), 0);
+  const excludedIds = excluded.map((p) => p.promotionId);
+  const { priced, pricing, failed } = usePricedCart(cart, editingOrderId, excludedIds);
+  // Sin precio del servidor todo va a precio normal, nunca con un descuento anterior.
+  const pricedItems = priced?.items ?? cart;
+  const promotions = priced?.promotions ?? [];
+  const cartTotal = priced?.total ?? cart.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  const cartTax = pricedItems.reduce((sum, item) => sum + item.quantity * (item.taxAmount ?? 0), 0);
   const cartNet = cartTotal - cartTax;
 
   // Al quitar productos se descartan sus asignaciones, para que no reaparezcan
@@ -126,6 +146,15 @@ export function OrdersPage() {
   const openSplit = () => {
     setSplit((current) => current ?? reconcileSplit(newSplit(), splitLines(cart)));
     setSplitOpen(true);
+  };
+
+  const excludePromotion = (promotionId: string) => {
+    const name = promotions.find((p) => p.promotionId === promotionId)?.name ?? '';
+    setExcluded((prev) => [...prev.filter((p) => p.promotionId !== promotionId), { promotionId, name }]);
+  };
+
+  const restorePromotion = (promotionId: string) => {
+    setExcluded((prev) => prev.filter((p) => p.promotionId !== promotionId));
   };
 
   const removeSplit = () => {
@@ -156,7 +185,7 @@ export function OrdersPage() {
       if (existing) {
         return prev.map((item) =>
           item.productId === recipe._id && item.variantSize === variant.size && !item.complimentary
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: Math.min(MAX_QUANTITY, item.quantity + 1) }
             : item
         );
       }
@@ -180,7 +209,7 @@ export function OrdersPage() {
   const changeQty = (key: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((item) => itemKey(item) === key ? { ...item, quantity: item.quantity + delta } : item)
+        .map((item) => itemKey(item) === key ? { ...item, quantity: Math.min(MAX_QUANTITY, item.quantity + delta) } : item)
         .filter((item) => item.quantity > 0)
     );
   };
@@ -246,6 +275,7 @@ export function OrdersPage() {
     setSelectedTableId('');
     setCart([]);
     setEditingOrderId('');
+    setExcluded([]);
     setConfirmOpen(false);
     setSplit(null);
     setSplitOpen(false);
@@ -255,9 +285,12 @@ export function OrdersPage() {
 
   const startEditOrder = (order: Order) => {
     setEditingOrderId(order._id);
-    editingItems.current = order.items;
+    editingItems.current = order.items.map(atListPrice);
     setSelectedTableId(tableIdOf(order.tableId));
-    setCart(order.items.map((item) => ({ ...item })));
+    setCart(editingItems.current);
+    const removed = (order.excludedPromotions ?? []).map(({ promotionId, name }) => ({ promotionId, name }));
+    setExcluded(removed);
+    editingExcluded.current = idsKey(removed);
     setSplit(loadSplit(order._id));
     setWizardStep('recipe');
     setRecipeSearch('');
@@ -286,7 +319,7 @@ export function OrdersPage() {
     if (!orderId) return;
     // Sin guardar: un pedido nuevo con productos, o cambios sobre el que se edita.
     const unsaved = editingOrderId
-      ? JSON.stringify(cart) !== JSON.stringify(editingItems.current)
+      ? JSON.stringify(cart) !== JSON.stringify(editingItems.current) || idsKey(excluded) !== editingExcluded.current
       : cart.length > 0;
     if (unsaved && !(await confirm({
       message: 'Se descartarán los productos que aún no has confirmado.',
@@ -313,6 +346,7 @@ export function OrdersPage() {
           orderType: selectedTableId === WALK_IN_ID ? 'walk-in' : 'table',
           serviceDate: selectedDate,
           items: cart,
+          excludedPromotionIds: excludedIds,
         });
         keepSplit(editingOrderId);
         toast.success('Pedido actualizado');
@@ -322,6 +356,7 @@ export function OrdersPage() {
           orderType: selectedTableId === WALK_IN_ID ? 'walk-in' : 'table',
           serviceDate: selectedDate,
           items: cart,
+          excludedPromotionIds: excludedIds,
         });
         keepSplit(res.data._id);
         toast.success('Pedido creado');
@@ -366,7 +401,7 @@ export function OrdersPage() {
             </div>
             <Button
               size="sm"
-              disabled={!selectedTableId || cart.length === 0}
+              disabled={!selectedTableId || cart.length === 0 || pricing}
               onClick={() => setConfirmOpen(true)}
             >
               {editingOrderId ? 'Actualizar' : 'Confirmar'}
@@ -412,6 +447,11 @@ export function OrdersPage() {
             cartTotal={cartTotal}
             cartTax={cartTax}
             cartNet={cartNet}
+            promotions={promotions}
+            excluded={excluded}
+            onExclude={excludePromotion}
+            onRestore={restorePromotion}
+            pricingFailed={failed}
             hasTable={!!selectedTable}
             editingOrderId={editingOrderId}
             onClear={() => { setCart([]); setSplit(null); }}
@@ -421,7 +461,7 @@ export function OrdersPage() {
             onRemoveComplimentary={unmarkComplimentary}
             onConfirm={() => setConfirmOpen(true)}
             onSplit={openSplit}
-            disabled={!selectedTableId || cart.length === 0}
+            disabled={!selectedTableId || cart.length === 0 || pricing}
           />
         </section>
       )}
@@ -429,7 +469,7 @@ export function OrdersPage() {
       <Modal isOpen={splitOpen && !!split} onClose={() => setSplitOpen(false)} title="Dividir cuenta" size="lg">
         {split && (
           <div className="space-y-4">
-            <BillSplitPanel lines={splitLines(cart)} total={cartTotal} value={split} onChange={setSplit} showPayment={false} />
+            <BillSplitPanel lines={splitLines(pricedItems)} total={cartTotal} value={split} onChange={setSplit} showPayment={false} />
             <div className="flex justify-end gap-3">
               <Button variant="ghost" onClick={removeSplit}>Quitar división</Button>
               <Button onClick={() => setSplitOpen(false)}>Listo</Button>
@@ -458,9 +498,17 @@ export function OrdersPage() {
               </div>
             ))}
           </div>
+          {promotions.length > 0 && (
+            <div className="px-4 space-y-1 text-sm">
+              <PromotionLines promotions={promotions} />
+            </div>
+          )}
+          {failed && (
+            <p className="text-sm text-warning-ink font-body">No se pudieron calcular las promociones; se aplicarán al guardar</p>
+          )}
           <div className="flex justify-end gap-3">
             <Button variant="secondary" onClick={() => setConfirmOpen(false)}>Seguir editando</Button>
-            <Button loading={creating} onClick={handleSaveOrder}>{editingOrderId ? 'Guardar cambios' : 'Crear pedido'}</Button>
+            <Button loading={creating} disabled={pricing} onClick={handleSaveOrder}>{editingOrderId ? 'Guardar cambios' : 'Crear pedido'}</Button>
           </div>
         </div>
       </Modal>

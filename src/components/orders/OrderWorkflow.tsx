@@ -6,6 +6,7 @@ import { formatShortDate } from '../../utils/formatDate';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { OrderStatusBadge } from '../ui/Badge';
+import { PromotionLines } from './PromotionLines';
 
 export const CANCEL_REASONS = [
   'Problemas con el producto',
@@ -167,6 +168,11 @@ export function OrderDetailDrawer({
                   <strong>{formatCOP(item.quantity * item.unitPrice)}</strong>
                 </div>
               ))}
+              {!!order.promotions?.length && (
+                <div className="px-4 py-3 space-y-1 text-sm">
+                  <PromotionLines promotions={order.promotions} />
+                </div>
+              )}
             </div>
           </section>
 

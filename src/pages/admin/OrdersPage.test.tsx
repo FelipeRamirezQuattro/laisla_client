@@ -5,12 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSplit } from '../../utils/splitStorage';
 import { OrdersPage } from './OrdersPage';
 
-const { create, getOne, confirm, tables } = vi.hoisted(() => ({
-  create: vi.fn(), getOne: vi.fn(), confirm: vi.fn(), tables: [] as Array<Record<string, unknown>>,
+const { create, update, preview, getOne, confirm, tables } = vi.hoisted(() => ({
+  create: vi.fn(), update: vi.fn(), preview: vi.fn(), getOne: vi.fn(), confirm: vi.fn(),
+  tables: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('../../api/orders', () => ({
-  ordersApi: { getAll: () => Promise.resolve({ data: { orders: [] } }), create, getOne, update: vi.fn() },
+  ordersApi: { getAll: () => Promise.resolve({ data: { orders: [] } }), create, getOne, update, preview },
 }));
 vi.mock('../../api/tables', () => ({
   tablesApi: {
@@ -28,6 +29,14 @@ vi.mock('../../api/costs', () => ({
 }));
 vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => confirm }));
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+
+beforeEach(() => {
+  // Sin promociones: el servidor devuelve las mismas líneas.
+  preview.mockImplementation(({ items }: { items: Array<{ quantity: number; unitPrice: number }> }) => {
+    const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    return Promise.resolve({ data: { items, promotions: [], excludedPromotions: [], subtotal: total, total } });
+  });
+});
 
 async function takeOrder() {
   const user = userEvent.setup();
@@ -49,7 +58,9 @@ async function splitByPerson(user: ReturnType<typeof userEvent.setup>) {
 }
 
 async function confirmOrder(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }));
+  const button = screen.getByRole('button', { name: 'Confirmar pedido' });
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.click(button);
   await user.click(screen.getByRole('button', { name: 'Crear pedido' }));
   await waitFor(() => expect(create).toHaveBeenCalled());
 }
@@ -121,5 +132,40 @@ describe('OrdersPage: editar desde una mesa ocupada', () => {
     await user.click(screen.getByRole('button', { name: 'Editar pedido de Mesa 2' }));
     await waitFor(() => expect(getOne).toHaveBeenCalledWith('o2'));
     expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('OrdersPage: promociones al editar', () => {
+  const saved = {
+    _id: 'o1', tableId: 't1', status: 'in-progress', total: 22000, createdAt: '2026-12-29T15:00:00.000Z',
+    excludedPromotions: [{ promotionId: 'torta', name: 'Torta del día', by: 'u1', at: '2026-12-29T15:00:00.000Z' }],
+    items: [{
+      productId: 'cafe', productName: 'Café Taza', variantSize: 'Taza', quantity: 2, unitPrice: 13000,
+      taxRate: 0.08, taxAmount: 814.8148, discountAmount: 4000,
+    }],
+  };
+
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+    tables.splice(0, tables.length, { _id: 't1', name: 'Mesa 1', capacity: 2, zone: 'x', status: 'occupied', currentOrderId: 'o1' });
+    getOne.mockResolvedValue({ data: saved });
+    update.mockResolvedValue({ data: saved });
+    preview.mockRejectedValue(new Error('red'));
+  });
+
+  it('sin vista previa usa precios normales y conserva las promociones quitadas', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><OrdersPage /></MemoryRouter>);
+    await user.click(await screen.findByRole('button', { name: 'Editar pedido de Mesa 1' }));
+    await screen.findByText('No se pudieron calcular las promociones; se aplicarán al guardar');
+    expect(screen.getByText('Total').nextSibling).toHaveTextContent('26.000');
+    expect(screen.getByRole('button', { name: 'Volver a aplicar Torta del día' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Actualizar pedido' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    const [, data] = update.mock.calls[0];
+    expect(data.excludedPromotionIds).toEqual(['torta']);
+    expect(data.items[0]).not.toHaveProperty('discountAmount');
+    expect(data.items[0].taxAmount).toBeCloseTo(13000 - 13000 / 1.08);
   });
 });

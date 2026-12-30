@@ -16,6 +16,7 @@ import { Select } from '../../components/ui/Select';
 import { FiscalDocumentStatusBadge, OrderStatusBadge, PrintJobStatusBadge } from '../../components/ui/Badge';
 import { PageLoader } from '../../components/ui/Spinner';
 import { CancelOrderModal, OrderDetailDrawer } from '../../components/orders/OrderWorkflow';
+import { PromotionLines } from '../../components/orders/PromotionLines';
 import { FiscalCustomerSelect } from '../../components/fiscal/FiscalCustomerSelect';
 import { SplitPaymentEditor } from '../../components/billing/SplitPaymentEditor';
 import { BillSplitPanel } from '../../components/billing/BillSplitPanel';
@@ -370,6 +371,10 @@ export function BillingPage() {
               </div>
             </div>
           ))}
+          {/* PromotionLines usa la letra del sistema; la tirilla va en monoespaciada. */}
+          <div className="[&>div]:font-mono">
+            <PromotionLines promotions={order.promotions ?? []} />
+          </div>
         </div>
 
         <div className="border-t border-dashed border-island-dark/40" />
@@ -542,6 +547,13 @@ export function BillingPage() {
                   No hay un turno de caja abierto. El pedido se facturará igual, pero quedará marcado "sin turno" en el arqueo.{' '}
                   <Link to="/admin/caja/pedidos?cashShiftId=none" className="font-semibold underline">Ver pedidos sin turno</Link>
                 </span>
+              </div>
+            )}
+            {!!closeOrder.promotions?.length && (
+              <div className="rounded-lg bg-gray-100 p-3 space-y-1 text-sm font-body text-island-dark">
+                <div className="flex justify-between"><span>Precio normal</span><span>{formatCOP(closeOrder.subtotal)}</span></div>
+                <PromotionLines promotions={closeOrder.promotions} />
+                <div className="flex justify-between font-semibold"><span>Total</span><span>{formatCOP(closeOrder.total)}</span></div>
               </div>
             )}
             {closeOrder.total === 0 ? (

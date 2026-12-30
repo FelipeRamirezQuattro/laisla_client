@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Gift, Minus, Plus, Users, X } from 'lucide-react';
-import { OrderItem } from '../../types';
+import type { AppliedPromotion, ExcludedPromotion, OrderItem } from '../../types';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { PromotionLines } from './PromotionLines';
 import { formatCOP, formatCOPDecimal } from '../../utils/formatCurrency';
 
 export function itemKey(item: OrderItem) {
@@ -15,6 +16,11 @@ interface CartPanelProps {
   cartTotal: number;
   cartTax: number;
   cartNet: number;
+  promotions: AppliedPromotion[];
+  excluded: Array<Pick<ExcludedPromotion, 'promotionId' | 'name'>>;
+  onExclude: (promotionId: string) => void;
+  onRestore: (promotionId: string) => void;
+  pricingFailed?: boolean;
   hasTable: boolean;
   editingOrderId: string;
   onClear: () => void;
@@ -32,6 +38,11 @@ export function CartPanel({
   cartTotal,
   cartTax,
   cartNet,
+  promotions,
+  excluded,
+  onExclude,
+  onRestore,
+  pricingFailed,
   hasTable,
   editingOrderId,
   onClear,
@@ -127,6 +138,15 @@ export function CartPanel({
         })}
       </div>
       <div className="border-t border-island-blue/20 mt-4 pt-3 space-y-1 text-sm font-body">
+        <PromotionLines promotions={promotions} onRemove={onExclude} />
+        {excluded.map(({ promotionId, name }) => (
+          <button key={promotionId} type="button" className="block text-xs text-island-dark/70 underline" onClick={() => onRestore(promotionId)}>
+            Volver a aplicar {name}
+          </button>
+        ))}
+        {pricingFailed && (
+          <p className="text-xs text-warning-ink">No se pudieron calcular las promociones; se aplicarán al guardar</p>
+        )}
         <div className="flex justify-between text-island-dark/70"><span>Base aprox.</span><span>{formatCOPDecimal(cartNet)}</span></div>
         <div className="flex justify-between text-island-dark/70"><span>Impuesto incluido</span><span>{formatCOPDecimal(cartTax)}</span></div>
         <div className="flex justify-between font-semibold text-island-dark text-base"><span>Total</span><span>{formatCOP(cartTotal)}</span></div>
