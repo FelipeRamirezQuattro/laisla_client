@@ -5,14 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSplit } from '../../utils/splitStorage';
 import { OrdersPage } from './OrdersPage';
 
-const { create } = vi.hoisted(() => ({ create: vi.fn() }));
+const { create, getOne, confirm, tables } = vi.hoisted(() => ({
+  create: vi.fn(), getOne: vi.fn(), confirm: vi.fn(), tables: [] as Array<Record<string, unknown>>,
+}));
 
 vi.mock('../../api/orders', () => ({
-  ordersApi: { getAll: () => Promise.resolve({ data: { orders: [] } }), create, update: vi.fn() },
+  ordersApi: { getAll: () => Promise.resolve({ data: { orders: [] } }), create, getOne, update: vi.fn() },
 }));
 vi.mock('../../api/tables', () => ({
   tablesApi: {
-    getAll: () => Promise.resolve({ data: [] }),
+    getAll: () => Promise.resolve({ data: tables }),
     getZones: () => Promise.resolve({ data: [] }),
   },
 }));
@@ -24,7 +26,7 @@ vi.mock('../../api/costs', () => ({
     getCategories: () => Promise.resolve({ data: [{ value: 'bebidas', label: 'Bebidas' }] }),
   },
 }));
-vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => vi.fn() }));
+vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => confirm }));
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 
 async function takeOrder() {
@@ -79,5 +81,45 @@ describe('OrdersPage: dividir cuenta', () => {
     await user.click(screen.getByRole('button', { name: /Taza/ }));
     await confirmOrder(user);
     expect(loadSplit('nuevo')).toBeNull();
+  });
+});
+
+describe('OrdersPage: editar desde una mesa ocupada', () => {
+  const busy = (n: number) => ({ _id: `t${n}`, name: `Mesa ${n}`, capacity: 2, zone: 'x', status: 'occupied', currentOrderId: `o${n}` });
+  const orderOf = (n: number) => ({
+    _id: `o${n}`, tableId: `t${n}`, status: 'in-progress', total: 5000, createdAt: '2026-12-29T15:00:00.000Z',
+    items: [{ productId: 'cafe', productName: 'Café Taza', variantSize: 'Taza', quantity: 1, unitPrice: 5000 }],
+  });
+
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+    tables.splice(0, tables.length, busy(1), busy(2));
+    getOne.mockImplementation((id: string) => Promise.resolve({ data: orderOf(Number(id.slice(1))) }));
+    confirm.mockResolvedValue(false);
+  });
+
+  async function editTable1() {
+    const user = userEvent.setup();
+    render(<MemoryRouter><OrdersPage /></MemoryRouter>);
+    await user.click(await screen.findByRole('button', { name: 'Editar pedido de Mesa 1' }));
+    await screen.findByRole('button', { name: 'Actualizar pedido' });
+    return user;
+  }
+
+  it('pide confirmación si el pedido en edición tiene cambios sin guardar', async () => {
+    const user = await editTable1();
+    await user.click(screen.getByRole('button', { name: /^Taza/ }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar' }));
+    await user.click(screen.getByRole('button', { name: 'Editar pedido de Mesa 2' }));
+    expect(confirm).toHaveBeenCalled();
+    expect(getOne).not.toHaveBeenCalledWith('o2');
+  });
+
+  it('sin cambios, pasa a otro pedido sin preguntar', async () => {
+    const user = await editTable1();
+    await user.click(screen.getByRole('button', { name: 'Cambiar' }));
+    await user.click(screen.getByRole('button', { name: 'Editar pedido de Mesa 2' }));
+    await waitFor(() => expect(getOne).toHaveBeenCalledWith('o2'));
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

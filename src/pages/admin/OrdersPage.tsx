@@ -1,5 +1,5 @@
 import { ShoppingCart } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ordersApi } from '../../api/orders';
 import { tablesApi } from '../../api/tables';
@@ -55,6 +55,8 @@ export function OrdersPage() {
   const [editingOrderId, setEditingOrderId] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  // Líneas tal como estaban al empezar a editar, para saber si hay cambios.
+  const editingItems = useRef<OrderItem[]>([]);
   // Solo vive en este navegador: nunca se envía con el pedido.
   const [split, setSplit] = useState<SplitState | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -253,6 +255,7 @@ export function OrdersPage() {
 
   const startEditOrder = (order: Order) => {
     setEditingOrderId(order._id);
+    editingItems.current = order.items;
     setSelectedTableId(tableIdOf(order.tableId));
     setCart(order.items.map((item) => ({ ...item })));
     setSplit(loadSplit(order._id));
@@ -281,7 +284,11 @@ export function OrdersPage() {
   const editTableOrder = async (table: CafeTable) => {
     const orderId = table.currentOrderId;
     if (!orderId) return;
-    if (cart.length > 0 && !editingOrderId && !(await confirm({
+    // Sin guardar: un pedido nuevo con productos, o cambios sobre el que se edita.
+    const unsaved = editingOrderId
+      ? JSON.stringify(cart) !== JSON.stringify(editingItems.current)
+      : cart.length > 0;
+    if (unsaved && !(await confirm({
       message: 'Se descartarán los productos que aún no has confirmado.',
       confirmLabel: 'Descartar y editar',
     }))) return;
