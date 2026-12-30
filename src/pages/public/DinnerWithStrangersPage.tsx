@@ -9,6 +9,7 @@ import { StepIndicator } from '../../components/StepIndicator';
 import { Input } from '../../components/ui/Input';
 import { useToast } from '../../hooks/useToast';
 import './eventsPublic.css';
+import { bookingClosed } from '../../utils/eventBooking';
 
 const steps = ['Bienvenida', 'Tus datos', 'Cuestionario', 'Confirmación'];
 
@@ -56,7 +57,7 @@ export function DinnerWithStrangersPage() {
 
   useEffect(() => {
     publicApi.getEvents({ type: 'dinner-with-strangers' })
-      .then((r) => setEvents(r.data))
+      .then((r) => setEvents(r.data.filter((e) => !bookingClosed(e))))
       .catch(() => setEventsError(true))
       .finally(() => setEventsLoading(false));
   }, []);

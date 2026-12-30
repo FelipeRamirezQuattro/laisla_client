@@ -9,6 +9,7 @@ import { formatCOP } from '../../utils/formatCurrency';
 import { formatDate, formatTime } from '../../utils/formatDate';
 import { PageLoader } from '../../components/ui/Spinner';
 import { EventImage } from './EventImage';
+import { bookingClosed } from '../../utils/eventBooking';
 import './eventsPublic.css';
 
 const typeFilters: Array<{ value: string; label: string }> = [
@@ -121,7 +122,11 @@ function EventCard({ event }: { event: Event }) {
           <span className="ev-card-price">
             {formatCOP(event.pricePerPerson)} <span>/ persona</span>
           </span>
-          {!soldOut && <span className="ev-card-spots">{spotsLeft} cupos</span>}
+          {!soldOut && (
+            <span className="ev-card-spots">
+              {bookingClosed(event) ? 'Reservas cerradas' : `${spotsLeft} cupos`}
+            </span>
+          )}
         </div>
       </div>
     </Link>

@@ -12,6 +12,7 @@ import { Input } from '../../components/ui/Input';
 import { PageLoader } from '../../components/ui/Spinner';
 import { useToast } from '../../hooks/useToast';
 import { EventImage } from './EventImage';
+import { bookingClosed } from '../../utils/eventBooking';
 import './eventsPublic.css';
 
 const schema = z.object({
@@ -122,7 +123,7 @@ export function EventDetailPage() {
           <div>
             <p className="ev-kicker">{formatDate(event.date)} · {formatTime(event.time)}</p>
             <h1 className="ev-title" style={{ fontSize: 'clamp(30px, 4.5vw, 46px)' }}>{event.title}</h1>
-            <p className="ev-lead">{event.description}</p>
+            <p className="ev-lead ev-description">{event.description}</p>
           </div>
           <div className="ev-detail-stats">
             <div className="ev-stat-box">
@@ -139,7 +140,14 @@ export function EventDetailPage() {
         {/* Booking Form */}
         <div className="ev-form-card">
           <h2 className="ev-form-title">Reservar mi cupo</h2>
-          {spotsLeft <= 0 ? (
+          {bookingClosed(event) ? (
+            <div className="text-center py-6">
+              <p className="font-body text-error-ink font-medium">Las reservas para este evento ya cerraron.</p>
+              <Link to="/reservar/eventos" className="ev-btn-outline" style={{ marginTop: 14 }}>
+                Ver otros eventos
+              </Link>
+            </div>
+          ) : spotsLeft <= 0 ? (
             <div className="text-center py-6">
               <p className="font-body text-error-ink font-medium">Este evento está agotado.</p>
               <Link to="/reservar/eventos" className="ev-btn-outline" style={{ marginTop: 14 }}>

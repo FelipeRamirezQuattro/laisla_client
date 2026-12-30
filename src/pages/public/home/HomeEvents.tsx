@@ -48,7 +48,8 @@ export function HomeEvents({ events, status }: HomeEventsProps) {
                 homeImages.eventFallbacks[index % homeImages.eventFallbacks.length];
               return (
                 <Link to={eventCtaPath(event)} className="li-event-card" key={event._id}>
-                  <div className="li-event-photo li-duotone">
+                  {/* El duotono es solo para las fotos de relleno: la del evento va con sus colores. */}
+                  <div className={`li-event-photo${event.imageUrl ? "" : " li-duotone"}`}>
                     <ProgressiveImage
                       className="image-fill"
                       src={event.imageUrl || fallback.src}
