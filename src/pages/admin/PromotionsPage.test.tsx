@@ -160,4 +160,78 @@ describe('PromotionsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar para hoy' }));
     await waitFor(() => expect(api.setDailyPick).toHaveBeenCalledWith('d1', { recipeId: 'chocolate' }));
   });
+
+  const openNewForm = async () => {
+    render(<PromotionsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nueva promoción' }));
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Promo' } });
+  };
+
+  it('reads "22.000" as twenty-two thousand and previews it', async () => {
+    api.create.mockResolvedValue({ data: islaPromo });
+    await openNewForm();
+    const price = screen.getByLabelText('Precio final ($)');
+    expect(price).toHaveAttribute('inputmode', 'numeric');
+
+    fireEvent.change(price, { target: { value: '22.000' } });
+    expect(price).toHaveValue('22000');
+    expect(screen.getByText(/\$\s?22\.000/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({ benefit: { type: 'fixed_price', value: 22000 } }),
+    ));
+  });
+
+  it('rejects a price under $100', async () => {
+    await openNewForm();
+    fireEvent.change(screen.getByLabelText('Precio final ($)'), { target: { value: '22' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+
+    expect(screen.getByText(/El precio final debe ser de al menos \$\s?100/)).toBeInTheDocument();
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it('clears the value when the benefit type changes', async () => {
+    await openNewForm();
+    const type = screen.getByLabelText('Beneficio');
+    fireEvent.change(type, { target: { value: 'percent' } });
+    fireEvent.change(screen.getByLabelText('Descuento (%)'), { target: { value: '20' } });
+    fireEvent.change(type, { target: { value: 'fixed_price' } });
+
+    expect(screen.getByLabelText('Precio final ($)')).toHaveValue('');
+  });
+
+  it('shows the saved price when editing', async () => {
+    api.getAll.mockResolvedValue({ data: [islaPromo] });
+    render(<PromotionsPage />);
+    fireEvent.click(within(await card('2 Isla Morena')).getByRole('button', { name: 'Editar' }));
+
+    expect(screen.getByLabelText('Precio final ($)')).toHaveValue('22000');
+  });
+
+  it('does not offer a suggested cake that is no longer available', async () => {
+    getRecipes.mockResolvedValue({ data: recipes.filter((r) => r._id !== 'chocolate') });
+    api.getAll.mockResolvedValue({ data: [dailyPromo] });
+    api.dailySuggestion.mockResolvedValue({ data: { recipeId: 'chocolate' } });
+    render(<PromotionsPage />);
+
+    expect(await screen.findByText(/sugerida ya no está disponible/)).toBeInTheDocument();
+    const select = screen.getByLabelText('Torta de hoy');
+    expect(select).toHaveValue('');
+    expect(within(select).queryByRole('option', { name: 'Receta no disponible' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirmar para hoy' })).toBeDisabled();
+
+    fireEvent.change(select, { target: { value: 'zanahoria|' } });
+    expect(screen.getByRole('button', { name: 'Confirmar para hoy' })).toBeEnabled();
+  });
+
+  it('says so when no candidate cake is available', async () => {
+    getRecipes.mockResolvedValue({ data: [recipes[0]] });
+    api.getAll.mockResolvedValue({ data: [dailyPromo] });
+    render(<PromotionsPage />);
+
+    expect(await screen.findByText(/Ninguna de las tortas candidatas está disponible/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirmar para hoy' })).toBeDisabled();
+  });
 });

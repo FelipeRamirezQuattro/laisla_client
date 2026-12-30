@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { PromoGroup, Promotion, PromotionInput, Recipe } from '../../types';
+import { formatCOP } from '../../utils/formatCurrency';
 import { Button } from '../ui/Button';
 import { Combobox } from '../ui/Combobox';
 import { Input } from '../ui/Input';
@@ -9,6 +10,8 @@ import { recipeName, sizeLabel } from './labels';
 
 type Option = PromoGroup['options'][number];
 interface GroupState { quantity: string; options: Option[] }
+
+const MIN_PRICE = 100;
 
 const emptyGroup = (): GroupState => ({ quantity: '1', options: [] });
 
@@ -33,6 +36,9 @@ export function PromotionForm({ promotion, recipes, saving, onSubmit, onCancel }
   );
   const [benefitValue, setBenefitValue] = useState(promotion ? String(promotion.benefit.value) : '');
 
+  const [priceError, setPriceError] = useState('');
+
+  const percent = benefitType === 'percent';
   const daily = kind === 'daily';
   // La torta del día usa un solo grupo de cantidad 1.
   const visibleGroups = daily ? groups.slice(0, 1) : groups;
@@ -42,6 +48,10 @@ export function PromotionForm({ promotion, recipes, saving, onSubmit, onCancel }
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (!percent && Number(benefitValue) < MIN_PRICE) {
+      setPriceError(`El precio final debe ser de al menos ${formatCOP(MIN_PRICE)}.`);
+      return;
+    }
     onSubmit({
       name: name.trim(),
       kind,
@@ -151,7 +161,12 @@ export function PromotionForm({ promotion, recipes, saving, onSubmit, onCancel }
         <Select
           label="Beneficio"
           value={benefitType}
-          onChange={(e) => setBenefitType(e.target.value as PromotionInput['benefit']['type'])}
+          onChange={(e) => {
+            // 20 (%) no puede quedar como un precio de $20, ni al revés.
+            setBenefitType(e.target.value as PromotionInput['benefit']['type']);
+            setBenefitValue('');
+            setPriceError('');
+          }}
           options={[
             { value: 'fixed_price', label: 'Precio final del conjunto' },
             { value: 'percent', label: 'Porcentaje de descuento' },
@@ -159,13 +174,19 @@ export function PromotionForm({ promotion, recipes, saving, onSubmit, onCancel }
         />
         <Input
           id="benefit-value"
-          label={benefitType === 'percent' ? 'Descuento (%)' : 'Precio final ($)'}
-          type="number"
-          min={1}
-          max={benefitType === 'percent' ? 100 : undefined}
+          label={percent ? 'Descuento (%)' : 'Precio final ($)'}
+          // El precio va como texto: con type="number", "22.000" se leería como 22.
+          {...(percent
+            ? { type: 'number', min: 1, max: 100 }
+            : { type: 'text', inputMode: 'numeric' as const })}
           required
           value={benefitValue}
-          onChange={(e) => setBenefitValue(e.target.value)}
+          error={priceError}
+          hint={!percent && benefitValue ? formatCOP(Number(benefitValue)) : undefined}
+          onChange={(e) => {
+            setBenefitValue(percent ? e.target.value : e.target.value.replace(/\D/g, ''));
+            setPriceError('');
+          }}
         />
       </div>
 

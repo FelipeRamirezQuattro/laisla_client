@@ -17,20 +17,26 @@ interface DailyPickProps {
 
 export function DailyPick({ promotion, recipes, onSaved }: DailyPickProps) {
   const toast = useToast();
-  const options = promotion.groups[0]?.options ?? [];
-  const confirmed = promotion.dailyPick?.date === todayLocal() ? promotion.dailyPick : undefined;
+  // Solo se ofrecen candidatas que siguen en la carta (receta activa y a la venta).
+  const options = (promotion.groups[0]?.options ?? []).filter((o) => recipes.some((r) => r._id === o.recipeId));
+  const isOffered = (key: string) => options.some((o) => toKey(o) === key);
+  const todayPick = promotion.dailyPick?.date === todayLocal() ? promotion.dailyPick : undefined;
+  const confirmed = todayPick && isOffered(toKey(todayPick)) ? todayPick : undefined;
   const [selected, setSelected] = useState(confirmed ? toKey(confirmed) : '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Sin confirmar, se preselecciona la torta menos vendida que sugiere el servidor.
   useEffect(() => {
-    if (confirmed) return;
+    if (confirmed || !options.length) return;
     let cancelled = false;
     promotionsApi
       .dailySuggestion(promotion._id)
       .then((res) => {
-        if (!cancelled) setSelected((current) => current || toKey(res.data));
+        if (cancelled) return;
+        const suggestion = toKey(res.data);
+        if (isOffered(suggestion)) setSelected((current) => current || suggestion);
+        else setError('La torta sugerida ya no está disponible; elige una de la lista.');
       })
       .catch((err) => {
         if (!cancelled) setError(errorMessage(err, 'No se pudo sugerir una torta; elígela de la lista.'));
@@ -70,8 +76,15 @@ export function DailyPick({ promotion, recipes, onSaved }: DailyPickProps) {
       <p className="text-xs text-island-dark/70 font-body">
         {confirmed
           ? `Confirmada para hoy: ${optionLabel(recipes, confirmed)}.`
-          : 'Sin confirmar, hoy no hay torta del día. Se sugiere la menos vendida de los últimos 7 días.'}
+          : todayPick
+            ? 'La torta confirmada para hoy ya no está disponible; elige otra.'
+            : 'Sin confirmar, hoy no hay torta del día. Se sugiere la menos vendida de los últimos 7 días.'}
       </p>
+      {!options.length && (
+        <p className="text-xs text-error-ink font-body">
+          Ninguna de las tortas candidatas está disponible. Edita la promoción y elige otras.
+        </p>
+      )}
       {error && <p className="text-xs text-error-ink font-body">{error}</p>}
     </div>
   );
