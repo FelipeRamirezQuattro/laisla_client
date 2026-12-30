@@ -25,6 +25,11 @@ describe('PromotionLines', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('no antepone "Promo" si el nombre ya empieza así', () => {
+    render(<PromotionLines promotions={[{ ...promo, name: 'Promo Coronas' }]} />);
+    expect(screen.getByText('Promo Coronas')).toBeInTheDocument();
+  });
+
   it('permite quitar la promoción', async () => {
     const onRemove = vi.fn();
     render(<PromotionLines promotions={[promo]} onRemove={onRemove} />);

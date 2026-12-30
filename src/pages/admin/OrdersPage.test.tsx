@@ -2,11 +2,12 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatCOP } from '../../utils/formatCurrency';
 import { loadSplit } from '../../utils/splitStorage';
 import { OrdersPage } from './OrdersPage';
 
-const { create, update, preview, getOne, confirm, tables } = vi.hoisted(() => ({
-  create: vi.fn(), update: vi.fn(), preview: vi.fn(), getOne: vi.fn(), confirm: vi.fn(),
+const { create, update, preview, getOne, confirm, success, tables } = vi.hoisted(() => ({
+  success: vi.fn(), create: vi.fn(), update: vi.fn(), preview: vi.fn(), getOne: vi.fn(), confirm: vi.fn(),
   tables: [] as Array<Record<string, unknown>>,
 }));
 
@@ -28,7 +29,7 @@ vi.mock('../../api/costs', () => ({
   },
 }));
 vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => confirm }));
-vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success, error: vi.fn() }) }));
 
 beforeEach(() => {
   // Sin promociones: el servidor devuelve las mismas líneas.
@@ -167,5 +168,73 @@ describe('OrdersPage: promociones al editar', () => {
     expect(data.excludedPromotionIds).toEqual(['torta']);
     expect(data.items[0]).not.toHaveProperty('discountAmount');
     expect(data.items[0].taxAmount).toBeCloseTo(13000 - 13000 / 1.08);
+  });
+});
+
+describe('OrdersPage: limpiar y promociones quitadas', () => {
+  const removed = { promotionId: 'torta', name: 'Torta del día' };
+
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+    create.mockReset().mockResolvedValue({ data: { _id: 'nuevo', total: 10000 } });
+    update.mockReset().mockResolvedValue({ data: { _id: 'o1', total: 5000 } });
+    preview.mockImplementation(({ items, excludedPromotionIds }) => Promise.resolve({
+      data: {
+        items, excludedPromotions: [], subtotal: 10000, total: 10000,
+        promotions: excludedPromotionIds.length ? [] : [{ ...removed, amount: 1, times: 1, units: [], groups: [], benefit: { type: 'percent', value: 1 } }],
+      },
+    }));
+  });
+
+  it('en un pedido nuevo, Limpiar olvida las promociones quitadas', async () => {
+    const user = await takeOrder();
+    await user.click(await screen.findByRole('button', { name: 'Quitar promoción Torta del día' }));
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+    await user.click(screen.getByRole('button', { name: /Taza/ }));
+    await confirmOrder(user);
+    expect(create.mock.calls[0][0].excludedPromotionIds).toEqual([]);
+  });
+
+  it('al editar un pedido guardado, Limpiar las conserva', async () => {
+    tables.splice(0, tables.length, { _id: 't1', name: 'Mesa 1', capacity: 2, zone: 'x', status: 'occupied', currentOrderId: 'o1' });
+    getOne.mockResolvedValue({
+      data: {
+        _id: 'o1', tableId: 't1', status: 'in-progress', total: 5000, createdAt: '2026-12-29T15:00:00.000Z',
+        excludedPromotions: [removed],
+        items: [{ productId: 'cafe', productName: 'Café Taza', variantSize: 'Taza', quantity: 1, unitPrice: 5000 }],
+      },
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><OrdersPage /></MemoryRouter>);
+    await user.click(await screen.findByRole('button', { name: 'Editar pedido de Mesa 1' }));
+    await user.click(await screen.findByRole('button', { name: 'Limpiar' }));
+    await user.click(screen.getByRole('button', { name: /^Taza/ }));
+    const button = screen.getByRole('button', { name: 'Actualizar pedido' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0][1].excludedPromotionIds).toEqual(['torta']);
+  });
+});
+
+describe('OrdersPage: total distinto al guardar', () => {
+  beforeEach(() => {
+    window.scrollTo = vi.fn();
+    success.mockClear();
+  });
+
+  it('avisa el total que quedó guardado', async () => {
+    create.mockResolvedValue({ data: { _id: 'nuevo', total: 8000 } });
+    const user = await takeOrder();
+    await confirmOrder(user);
+    await waitFor(() => expect(success).toHaveBeenCalledWith(`Pedido creado. El total quedó en ${formatCOP(8000)}`));
+  });
+
+  it('si coincide no agrega el aviso', async () => {
+    create.mockResolvedValue({ data: { _id: 'nuevo', total: 10000 } });
+    const user = await takeOrder();
+    await confirmOrder(user);
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Pedido creado'));
   });
 });

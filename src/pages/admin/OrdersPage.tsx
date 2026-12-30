@@ -339,9 +339,14 @@ export function OrdersPage() {
       return;
     }
     setCreating(true);
+    // El servidor recalcula al guardar: si cambió el total, quien atiende debe saberlo.
+    const savedMessage = (message: string, total?: number) =>
+      typeof total === 'number' && Math.round(total) !== Math.round(cartTotal)
+        ? `${message}. El total quedó en ${formatCOP(total)}`
+        : message;
     try {
       if (editingOrderId) {
-        await ordersApi.update(editingOrderId, {
+        const res = await ordersApi.update(editingOrderId, {
           tableId: selectedTableId === WALK_IN_ID ? null : selectedTableId,
           orderType: selectedTableId === WALK_IN_ID ? 'walk-in' : 'table',
           serviceDate: selectedDate,
@@ -349,7 +354,7 @@ export function OrdersPage() {
           excludedPromotionIds: excludedIds,
         });
         keepSplit(editingOrderId);
-        toast.success('Pedido actualizado');
+        toast.success(savedMessage('Pedido actualizado', res.data.total));
       } else {
         const res = await ordersApi.create({
           tableId: selectedTableId === WALK_IN_ID ? null : selectedTableId,
@@ -359,7 +364,7 @@ export function OrdersPage() {
           excludedPromotionIds: excludedIds,
         });
         keepSplit(res.data._id);
-        toast.success('Pedido creado');
+        toast.success(savedMessage('Pedido creado', res.data.total));
       }
       resetOrderForm();
       fetchData();
@@ -454,7 +459,12 @@ export function OrdersPage() {
             pricingFailed={failed}
             hasTable={!!selectedTable}
             editingOrderId={editingOrderId}
-            onClear={() => { setCart([]); setSplit(null); }}
+            onClear={() => {
+              setCart([]);
+              setSplit(null);
+              // Un pedido nuevo vacío es de otro cliente: no hereda las promociones quitadas.
+              if (!editingOrderId) setExcluded([]);
+            }}
             onChangeQty={changeQty}
             onRemoveItem={removeItem}
             onComplimentary={markComplimentary}

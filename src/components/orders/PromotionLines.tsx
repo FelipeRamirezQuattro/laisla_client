@@ -13,7 +13,7 @@ export function PromotionLines({ promotions, onRemove }: PromotionLinesProps) {
       {promotions.map(({ promotionId, name, amount }, index) => (
         <div key={`${promotionId}-${index}`} className="flex justify-between gap-2 font-body text-success-ink">
           <span>
-            <span>Promo {name}</span>
+            <span>{/^promo/i.test(name) ? name : `Promo ${name}`}</span>
             {onRemove && (
               <button
                 type="button"
