@@ -13,6 +13,7 @@ import { formatCOP } from '../../utils/formatCurrency';
 import { formatDate, formatTime, todayLocal } from '../../utils/formatDate';
 import { PageLoader } from '../../components/ui/Spinner';
 import { Input } from '../../components/ui/Input';
+import { DashboardShortcuts } from '../../components/dashboard/DashboardShortcuts';
 
 export function DashboardPage() {
   const [data, setData] = useState<DashboardSummary | null>(null);
@@ -134,6 +135,8 @@ export function DashboardPage() {
           )}
         </div>
       </div>
+
+      <DashboardShortcuts />
 
       {/* Inventory alert banner */}
       {agotadoCount > 0 && (
