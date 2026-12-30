@@ -14,6 +14,10 @@ describe('billSplit', () => {
   it('agrupa y omite cortesías', () => {
     expect(lines.map((l) => [l.quantity, l.amount])).toEqual([[3, 15000], [1, 20000]]);
   });
+  it('usa el monto con la promoción descontada', () => {
+    const [line] = splitLines([{ ...item('isla', 2, 13000), discountAmount: 4000 }]);
+    expect(line.amount).toBe(22000);
+  });
   it('partes iguales suman el total', () => {
     expect(equalShares(10000, 3)).toEqual([3334, 3333, 3333]);
   });

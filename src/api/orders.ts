@@ -1,5 +1,5 @@
 import api from './axios';
-import { Order, OrderPayment } from '../types';
+import { Order, OrderItem, OrderPayment, PreviewResult } from '../types';
 
 interface OrdersResponse {
   orders: Order[];
@@ -28,6 +28,8 @@ export const ordersApi = {
   }>('/admin/orders/stats/timing', { params }),
   create: (data: { tableId?: string | null; orderType?: 'table' | 'walk-in'; clientId?: string; items: Order['items']; notes?: string; serviceDate?: string }) =>
     api.post<Order>('/admin/orders', data),
+  preview: (data: { orderId?: string; items: OrderItem[]; excludedPromotionIds: string[] }) =>
+    api.post<PreviewResult>('/admin/orders/preview-promotions', data),
   update: (id: string, data: Partial<Order>) => api.put<Order>(`/admin/orders/${id}`, data),
   deliver: (id: string) => api.patch<Order>(`/admin/orders/${id}/deliver`),
   close: (id: string, payments: OrderPayment[], clientId?: string, amountReceived?: number) =>

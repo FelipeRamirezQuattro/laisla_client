@@ -23,7 +23,7 @@ const newPayer = (): SplitPayer => ({ method: 'cash' });
 export function splitLines(items: OrderItem[]): SplitLine[] {
   const lines = new Map<string, SplitLine>();
   for (const item of items) {
-    const amount = item.quantity * item.unitPrice;
+    const amount = item.quantity * item.unitPrice - (item.discountAmount ?? 0);
     if (amount <= 0) continue; // las cortesías no se reparten
     const key = itemKey(item);
     const line = lines.get(key);

@@ -79,6 +79,40 @@ export interface OrderItem {
   originalTaxAmount?: number;
   complimentaryReason?: string;
   complimentaryBy?: string;
+  /** Descuento por promoción de toda la línea (no por unidad). Lo calcula el servidor. */
+  discountAmount?: number;
+}
+
+export interface PromoGroup {
+  quantity: number;
+  options: Array<{ recipeId: string; variantSize?: string }>; // sin tamaño = cualquiera
+}
+
+export interface AppliedPromotion {
+  promotionId: string;
+  name: string;
+  groups: PromoGroup[];
+  benefit: { type: 'fixed_price' | 'percent'; value: number };
+  times: number;
+  /** Descuento total en pesos. */
+  amount: number;
+  units: Array<{ recipeId: string; variantSize: string; quantity: number }>;
+}
+
+export interface ExcludedPromotion {
+  promotionId: string;
+  name: string;
+  by: string;
+  at: string;
+}
+
+/** Precio que calcula el servidor: `subtotal` a precio normal y `total` con descuento. */
+export interface PreviewResult {
+  items: OrderItem[];
+  promotions: AppliedPromotion[];
+  excludedPromotions: ExcludedPromotion[];
+  subtotal: number;
+  total: number;
 }
 
 export interface Order {
@@ -88,6 +122,8 @@ export interface Order {
   clientId?: string | Client;
   items: OrderItem[];
   status: OrderStatus;
+  promotions?: AppliedPromotion[];
+  excludedPromotions?: ExcludedPromotion[];
   subtotal: number;
   total: number;
   paymentMethod?: PaymentMethod | 'mixed';
